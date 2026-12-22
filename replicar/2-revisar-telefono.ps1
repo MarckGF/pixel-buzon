@@ -8,12 +8,12 @@ else { Alto 'No es un Pixel (2016) ni un Pixel XL (2016). Esta guia NO sirve tal
 if ($dev -eq 'sailfish') { Aviso 'El montaje solo se ha probado en un Pixel XL (marlin). Deberia funcionar igual, pero seras el primero.' }
 Paso "Android $and, compilacion $id"
 if ($id -eq 'QP1A.191005.007.A3') { Bien 'es la ultima version oficial' }
-elseif ($and -eq '10') { Aviso 'Es Android 10 pero no la ultima. Mejor actualiza en Ajustes > Sistema > Actualizacion.' }
-else { Alto 'Actualiza primero a Android 10 en Ajustes > Sistema > Actualizacion del sistema (repite hasta que diga que esta al dia).' }
+elseif ($and -eq '10') { Aviso 'Es Android 10 pero no la ultima. Mejor actualiza en Configuracion > Sistema > Avanzada > Actualiz. del sistema.' }
+else { Alto 'Actualiza primero a Android 10 en Configuracion > Sistema > Avanzada > Actualiz. del sistema (repite hasta que diga que esta al dia).' }
 Paso 'Desbloqueo'
-if ((Prop 'ro.boot.flash.locked') -eq '0') { Bien 'el gestor de arranque ya esta desbloqueado (salta el paso 3)' }
+if ((Prop 'ro.boot.flash.locked') -eq '0') { Bien 'el bootloader ya esta desbloqueado (salta el paso 3)' }
 elseif ((Prop 'sys.oem_unlock_allowed') -eq '1') { Bien 'desbloqueo OEM permitido' }
-else { Alto 'Activa "Desbloqueo de OEM" en Opciones para desarrolladores. Si sale en gris y no deja, es un modelo de operadora (Verizon) y no se puede usar.' }
+else { Alto 'Activa "Desbloqueo de OEM" en Opciones para programadores. Si sale en gris y no deja, es un modelo de operadora (Verizon) y no se puede usar.' }
 Paso 'Restos de otros intentos'
 $resto = @(); $mv = "$(& $adb shell 'magisk -V 2>/dev/null')".Trim()
 if ($mv -match '^\d+$' -and $mv -ne "$MagiskCodigo") { $resto += "Magisk $mv (esta guia usa $MagiskCodigo)" }

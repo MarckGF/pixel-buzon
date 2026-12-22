@@ -46,7 +46,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 | `smbd` sin root y con contexto de app | Si se compromete, queda limitado. Antes corría en el contexto de Magisk. |
 | `valid users = (usuario de Termux) root` | Samba sin root ve a su propio usuario como `root`. |
 | Termux en la lista blanca de `deviceidle` | Sin eso Android descarta sus paquetes de red. |
-| `discharge_polarity=+` en ACC | Sin eso, ACC espera a que se desenchufe el cable y nunca limita nada. |
+| `discharge_polarity=+` en ACC | Sin eso, ACC espera a que se desconecte el cable y nunca limita nada. |
 | Sin PIN | Con cifrado por archivo, nada arranca hasta desbloquear. |
 
 ## 3. Tropiezos conocidos
@@ -62,7 +62,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 
 ## 4. Riesgos que quedan
 
-1. Sin PIN, con gestor de arranque desbloqueado y sin parches desde 2019: quien tenga el teléfono entra a la cuenta de Google.
+1. Sin PIN, con bootloader desbloqueado y sin parches desde 2019: quien tenga el teléfono entra a la cuenta de Google.
 2. Una PC autorizada por ADB tiene root.
 3. Google Fotos es la única copia si se borran los originales.
 4. Lo que pase de 10 GB (video) o 200 MB (foto) se queda sin respaldo **y sin aviso**.

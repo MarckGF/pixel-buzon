@@ -22,7 +22,7 @@ Al terminar tendrás una carpeta de red. Todo lo que copies en ella sube solo a 
 Dos cosas que hacen que un Pixel de 2016 **no** sirva:
 
 - **Es de Verizon.** La opción "Desbloqueo de OEM" sale en gris y no se puede activar. Compruébalo antes de comprarlo.
-- **Batería inflada.** Si la pantalla está levantada o el teléfono no apoya plano, no lo uses: va a estar enchufado siempre.
+- **Batería inflada.** Si la pantalla está levantada o el teléfono no apoya plano, no lo uses: va a estar conectado al cargador siempre.
 
 ## 2. Qué necesitas
 
@@ -37,8 +37,8 @@ Dos cosas que hacen que un Pixel de 2016 **no** sirva:
 ### Cómo abrir la ventana de comandos
 
 1. Abre en el Explorador de Windows la carpeta extraída, la que contiene `replicar` y `telefono`.
-2. Haz clic en la barra de direcciones, escribe `powershell` y pulsa Intro.
-3. Se abre una ventana azul o negra. **Todos los comandos de esta guía se pegan ahí** (clic derecho para pegar) y se ejecutan con Intro.
+2. Haz clic en la barra de direcciones, escribe `powershell` y presiona Enter.
+3. Se abre una ventana azul o negra. **Todos los comandos de esta guía se pegan ahí** (clic derecho para pegar) y se ejecutan con Enter.
 
 ### Si te ayuda una IA
 
@@ -56,21 +56,23 @@ Sirve cualquiera. Copia y pega esto al empezar:
 powershell -ExecutionPolicy Bypass -File .\replicar\1-preparar-pc.ps1
 ```
 
-Windows puede pedir permiso de administrador una vez, para el controlador USB: pulsa **Sí**.
+Windows puede pedir permiso de administrador una vez, para el controlador USB: presiona **Sí**.
 
 ✅ **Correcto si termina en:** `PC lista.`
 
 ## 3. Prepara el teléfono
 
+> Los nombres de los menús son los de un Pixel en **español de Latinoamérica**. Con el teléfono en español de España cambian un poco: "Ajustes" en vez de "Configuración", "Opciones para desarrolladores" en vez de "programadores".
+
 En el teléfono:
 
 1. Enciéndelo y conéctalo al Wi-Fi. No hace falta poner tu cuenta todavía, porque se va a borrar.
-2. **Ajustes → Sistema → Actualización del sistema.** Actualiza y repite hasta que diga que está al día (Android 10).
-3. **Ajustes → Información del teléfono.** Toca 7 veces seguidas "Número de compilación", hasta que diga que ya eres desarrollador.
-4. **Ajustes → Sistema → Opciones avanzadas → Opciones para desarrolladores.** Activa:
+2. **Configuración → Sistema → Avanzada → Actualiz. del sistema.** Actualiza y repite hasta que diga que está al día (Android 10).
+3. **Configuración → Acerca del dispositivo** (o "Acerca del teléfono"). Baja hasta el final y toca 7 veces seguidas **Número de compilación**, hasta que diga "¡Ya eres programador!".
+4. **Configuración → Sistema → Avanzada → Opciones para programadores.** Activa:
    - **Desbloqueo de OEM**
-   - **Depuración USB**
-5. Conéctalo a la PC. En el teléfono aparece "¿Permitir depuración USB?": marca **Permitir siempre** y acepta.
+   - **Depuración por USB**
+5. Conéctalo a la PC. En el teléfono aparece "¿Permitir depuración por USB?": marca **Permitir siempre desde esta computadora** y toca **Permitir**.
 
 En la PC:
 
@@ -84,8 +86,8 @@ powershell -ExecutionPolicy Bypass -File .\replicar\2-revisar-telefono.ps1
 
 Los restos de otro intento (otro Magisk, otro Termux, módulos, permisos a medias) dan errores difíciles de entender. Lo más seguro es empezar limpio. **Esto borra el teléfono:** guarda antes lo que quieras conservar.
 
-1. **Ajustes → Sistema → Opciones avanzadas → Opciones de recuperación → Borrar todos los datos.**
-2. **No vuelvas a bloquear el gestor de arranque.** Si ya estaba desbloqueado, déjalo así.
+1. **Configuración → Sistema → Avanzada → Opciones de restablecimiento → Borrar todos los datos (restablecer la configuración de fábrica).**
+2. **No vuelvas a bloquear el bootloader.** Si ya estaba desbloqueado, déjalo así.
 3. Haz la sección 5, repite `2-revisar-telefono.ps1` y, si dice que ya está desbloqueado, salta la sección 4 y sigue con la 6. El paso 4 graba el arranque oficial con Magisk 30.6 encima del anterior.
 
 Si instalaste otro sistema (LineageOS u otra ROM), esto no lo quita: primero hay que volver al Android oficial de Google, y esta guía no lo cubre.
@@ -98,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\3-desbloquear.ps1
 
 1. Escribe `BORRAR` (en mayúsculas) cuando lo pida.
 2. **Mira el teléfono:** con los botones de volumen elige la opción de desbloquear (**Yes** o **UNLOCK THE BOOTLOADER**) y confirma con el botón de encendido.
-3. Elige **Start** y pulsa encendido.
+3. Elige **Start** y presiona encendido.
 
 El teléfono se borra y arranca como nuevo. Desde ahora, al encender verás un aviso de que el dispositivo no es seguro: **es normal**, continúa solo.
 
@@ -106,7 +108,7 @@ El teléfono se borra y arranca como nuevo. Desde ahora, al encender verás un a
 
 1. Pasa el asistente inicial: Wi-Fi y **tu cuenta de Google**.
 2. Cuando ofrezca PIN, patrón o huella: **NO pongas ninguno** (Omitir). Con PIN, el buzón no volverá solo después de un corte de luz.
-3. Repite los puntos 3, 4 y 5 de la sección 3 (opciones de desarrollador y depuración USB), porque se borraron.
+3. Repite los puntos 3, 4 y 5 de la sección 3 (opciones para programadores y depuración por USB), porque se borraron.
 4. **No actualices nada de Magisk**, ni ahora ni nunca (sección 11).
 
 > Sin PIN, cualquiera que tenga el teléfono en la mano entra a tu cuenta de Google. Déjalo en un lugar seguro y activa la verificación en dos pasos en tu cuenta.
@@ -159,7 +161,7 @@ Si falla, se puede repetir las veces que haga falta: no borra fotos ni cambia la
 ## 9. Activa Google Fotos (a mano)
 
 1. **Play Store → Google Fotos → Actualizar.**
-2. Abre Google Fotos y acepta el permiso para ver fotos y videos. Foto de perfil → **Ajustes de Fotos → Copia de seguridad**.
+2. Abre Google Fotos y acepta el permiso para ver fotos y videos. Foto de perfil → **Configuración → Copia de seguridad**.
 3. **Actívala** y comprueba que la cuenta sea la correcta.
 4. **Calidad de la copia de seguridad: Calidad original.** Si no aparece la opción de calidad, es normal: Google la oculta en cuentas con ilimitado.
 5. Datos móviles: desactivados.
@@ -177,9 +179,9 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 1. En el Explorador de Windows escribe `\\192.168.x.x\buzon` (tu dirección). Usuario `pixel` y la clave del archivo de credenciales.
 2. Copia **una foto y un video**.
 3. Espera unos 2 minutos: desaparecen de la carpeta. Eso significa que pasaron a la cámara.
-4. Cuando hayan subido, ábrelos en [photos.google.com](https://photos.google.com), pulsa la **ⓘ** y comprueba dos cosas: que la resolución sea la original y que **no ocupen espacio**.
+4. Cuando hayan subido, ábrelos en [photos.google.com](https://photos.google.com), presiona la **ⓘ** y comprueba dos cosas: que la resolución sea la original y que **no ocupen espacio**.
 
-**Últimos dos ajustes:**
+**Últimos dos detalles:**
 
 - **Reserva la IP del teléfono en tu router** ("reserva DHCP" o "IP fija"). Si no, un día cambiará y la carpeta dejará de aparecer. Si cambia, repite la sección 8.
 - **Prueba el corte de luz:** apaga el teléfono, desconecta el cable y conéctalo a un cargador. Debería encender solo, y la carpeta volver en alrededor de un minuto.
@@ -192,15 +194,15 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 |---|---|
 | Actualizar Magisk por encima de 30.6 | Las versiones nuevas no caben en la partición de arranque. |
 | Poner PIN, patrón o huella | Tras un reinicio, el buzón no arranca hasta que alguien lo desbloquee. |
-| Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** Para liberar espacio usa foto de perfil → **Liberar espacio**. |
-| Volver a bloquear el gestor de arranque | Con el arranque modificado, el teléfono puede no volver a encender. |
+| Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** Para liberar espacio usa foto de perfil → **Libera espacio en este dispositivo**. |
+| Volver a bloquear el bootloader | Con el arranque modificado, el teléfono puede no volver a encender. |
 | Actualizar paquetes de Termux a mano | Si lo haces, repite después la sección 8, que corrige los permisos. |
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo y sin aviso**.
 
 **Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio y últimos movimientos. Si la hora no avanza en 10 minutos, algo se paró.
 
-## 12. Averías
+## 12. Problemas y soluciones
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -239,7 +241,7 @@ Suele confundir porque hay **varios permisos distintos**, y tener uno no da los 
 
 No borra tus datos; solo quita el root. Cambia `marlin` por `sailfish` si es el Pixel pequeño.
 
-1. Mantén pulsado encendido hasta que se apague. Luego mantén **volumen abajo + encendido** hasta ver el menú de arranque.
+1. Mantén presionado el botón de encendido hasta que se apague. Luego mantén presionados **volumen abajo + encendido** hasta ver el menú de arranque.
 2. Conéctalo a la PC y pega:
 
    ```powershell
@@ -271,7 +273,7 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | Qué | Versión | Para qué | SHA-256 del archivo |
 |---|---|---|---|
 | Android | 10, `QP1A.191005.007.A3` | Sistema oficial; no se cambia | marlin: `bef6653301371b66bd7fca968cf52013c0bf6862f0c7a70a275b0f0d45ab3888`<br>sailfish: `d455265945bb936a653730031af7d7a4aba70dc0c775024666a53491c9833b61` |
-| Gestor de arranque / radio | `8996-012001-1908071822` / `8996-130361-1905270421` | Vienen con Android | |
+| Bootloader / radio | `8996-012001-1908071822` / `8996-130361-1905270421` | Vienen con Android | |
 | Magisk | **30.6** (30600) | Root | `f1ffc3c9a5614c251ba6bada308163acc3c3d844cf01d33f55a8bc151adc34ce` |
 | ACC | 2023.10.16 (202310160) | Limita la batería a 70 % | `fe071f77a6300f1c14aee1ffc8e22452e448635a7a40e6d97480f3b44fb8c795` |
 | Termux (F-Droid) | código 1002 | Entorno donde corre Samba | `e6265a57eb5ca363808488e3b01955958bed93bc0c8a0d281849b363b11027ec` |

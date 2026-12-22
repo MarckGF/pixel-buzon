@@ -7,7 +7,7 @@ Bien 'root'
 if ("$(Root '[ -x /data/adb/magisk/busybox ] && echo si')".Trim() -ne 'si') { Alto 'Falta la configuracion adicional de Magisk. Abre la app Magisk en el telefono, acepta la configuracion adicional, espera a que reinicie y repite.' }
 Bien 'Magisk completo'
 foreach ($f in "$Desc\acc\acc_v2023.10.16_202310160.zip","$Desc\termux\com.termux_1002.apk") { if (-not (Test-Path $f)) { Alto 'Faltan descargas. Ejecuta antes 1-preparar-pc.ps1' } }
-if ("$(& $adb shell locksettings verify)" -notmatch 'verified successfully') { Alto 'El telefono tiene PIN, patron o clave. Quitalo (Ajustes > Seguridad > Bloqueo de pantalla > Ninguno): con el, el buzon no vuelve solo tras un reinicio.' }
+if ("$(& $adb shell locksettings verify)" -notmatch 'verified successfully') { Alto 'El telefono tiene PIN, patron o clave. Quitalo (Configuracion > Seguridad > Bloqueo de pantalla > Ninguno): con el, el buzon no vuelve solo tras un reinicio.' }
 Bien 'sin bloqueo de pantalla'
 $ip = IpTelefono; if (-not $ip) { Alto 'El telefono no tiene Wi-Fi.' }
 $sub = ($ip -replace '\d+$'); Bien "Wi-Fi: $ip (la carpeta aceptara equipos de $($sub)x)"

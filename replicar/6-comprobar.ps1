@@ -15,4 +15,4 @@ if ($ip -and (Puerto $ip)) { Bien "Red: \\$ip\buzon responde desde esta PC"
   elseif ($mot = ProbarCarpeta $ip (LeerClave $cred)) { $mal++; Write-Host "   [MAL] Permisos: la carpeta $mot" -ForegroundColor Red }
   else { Bien 'Permisos: se puede entrar, escribir, leer y borrar' }
 } else { $mal++; Write-Host "   [MAL] Red: la carpeta no responde en '$ip'" -ForegroundColor Red }
-if ($mal) { Write-Host "`n$mal problema(s). Mira la tabla de averias de la guia." -ForegroundColor Red } else { Write-Host "`nTodo correcto." -ForegroundColor Green }
+if ($mal) { Write-Host "`n$mal problema(s). Mira la tabla de problemas de la guia." -ForegroundColor Red } else { Write-Host "`nTodo correcto." -ForegroundColor Green }

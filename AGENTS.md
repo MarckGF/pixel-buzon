@@ -9,7 +9,7 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 3. **Si sale `[ALTO]`, detente.** Explica la frase, corrige esa causa y repite el mismo paso. No quites comprobaciones de los scripts para poder avanzar.
 4. **No cambies versiones.** Magisk es 30.6: las más nuevas no caben en la partición de arranque.
 5. **No grabes una imagen de otra versión o de otro modelo.** `boot.img` debe ser de la misma compilación que tiene el teléfono.
-6. **No propongas** volver a bloquear el gestor de arranque, poner PIN, borrar archivos de bloqueo de pantalla desde root ni usar `fastboot boot`.
+6. **No propongas** volver a bloquear el bootloader, poner PIN, borrar archivos de bloqueo de pantalla desde root ni usar `fastboot boot`.
 7. **Privacidad:** no pidas, muestres ni publiques `credenciales-*.txt`, contraseñas ni el número de serie. No los incluyas en commits ni en issues.
 8. **No des nada por hecho.** El final correcto es `6-comprobar.ps1` con `Todo correcto.` más la prueba real de la sección 10 (foto y video en la nube que no ocupan espacio). Hasta entonces, que no borre ningún original.
 
@@ -20,7 +20,7 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 | `1-preparar-pc.ps1`, `2-revisar-telefono.ps1`, `6-comprobar.ps1` | Tú, si tienes acceso a la PC. No modifican el teléfono. El 1 puede pedir permiso de administrador. |
 | `3-desbloquear.ps1`, `4-root.ps1` | La persona, en su propia ventana. |
 | `5-instalar-buzon.ps1` | Tú o la persona, con su permiso: reinicia el teléfono. Se puede repetir. |
-| Ajustes, cuenta de Google, Magisk y Google Fotos (secciones 3, 5, 7 y 9) | La persona, en el teléfono. |
+| Configuración, cuenta de Google, Magisk y Google Fotos (secciones 3, 5, 7 y 9) | La persona, en el teléfono. |
 
 ## Para diagnosticar
 

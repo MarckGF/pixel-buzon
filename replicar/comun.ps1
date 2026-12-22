@@ -23,7 +23,7 @@ function Confirmar($palabra, $texto) {
 function Telefono {
   if (-not (Test-Path $adb)) { Alto 'Falta adb. Ejecuta antes 1-preparar-pc.ps1' }
   $l = @(& $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match '\S' })
-  if ($l.Count -eq 0) { Alto 'No veo ningun telefono. Revisa el cable (que sea de datos), y que la depuracion USB este activada.' }
+  if ($l.Count -eq 0) { Alto 'No veo ningun telefono. Revisa el cable (que sea de datos), y que la depuracion por USB este activada.' }
   if ($l.Count -gt 1) { Alto 'Hay mas de un telefono conectado. Deja solo el que vas a preparar.' }
   if ($l[0] -match 'unauthorized') { Alto 'El telefono pide permiso en su pantalla: marca "Permitir siempre" y acepta. Luego repite.' }
   if ($l[0] -notmatch '\sdevice$') { Alto "Estado inesperado: $($l[0])" }

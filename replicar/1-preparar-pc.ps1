@@ -25,7 +25,7 @@ Paso 'Controlador USB en Windows'
 if (pnputil /enum-drivers | Select-String 'android_winusb.inf') { Bien 'ya instalado' }
 else {
   Expand-Archive "$Desc\usb_driver\usb_driver.zip" "$Desc\usb_driver" -Force
-  Write-Host '   Windows va a pedir permiso de administrador: pulsa Si.'
+  Write-Host '   Windows va a pedir permiso de administrador: presiona Si.'
   $p = Start-Process pnputil.exe -ArgumentList "/add-driver `"$Desc\usb_driver\usb_driver\android_winusb.inf`" /install" -Verb RunAs -Wait -PassThru
   if (pnputil /enum-drivers | Select-String 'android_winusb.inf') { Bien 'instalado' } else { Alto "No se instalo (codigo $($p.ExitCode))" }
 }

@@ -1,4 +1,4 @@
-# PASO 3. BORRA TODO EL TELEFONO. Desbloquea el gestor de arranque.
+# PASO 3. BORRA TODO EL TELEFONO. Desbloquea el bootloader.
 . "$PSScriptRoot\comun.ps1"
 Telefono
 if ((Prop 'ro.boot.flash.locked') -eq '0') { Bien 'Ya estaba desbloqueado. No hay nada que hacer; sigue con el paso 4.'; exit 0 }
@@ -9,6 +9,6 @@ Fast flashing unlock
 Write-Host @"
 
    MIRA EL TELEFONO: con los botones de volumen elige la opcion de desbloquear ("Yes" o "UNLOCK THE BOOTLOADER") y confirma con el de encendido.
-   Despues elige "Start" y pulsa encendido. Arrancara borrado, como nuevo (tarda unos minutos).
+   Despues elige "Start" y presiona encendido. Arrancara borrado, como nuevo (tarda unos minutos).
    Sigue con la seccion 5 de la guia.
 "@ -ForegroundColor Yellow
