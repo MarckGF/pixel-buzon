@@ -29,6 +29,7 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 - Ante un "permiso denegado", mira la tabla de permisos de la sección 12. No propongas desactivar SELinux ni `chmod 777`.
 - Los scripts son para **Windows PowerShell 5.1**. En Linux o macOS no funcionan; los comandos equivalentes están en la sección 14 del README.
 - Para ejecutar algo como root, mándalo por la tubería: `'comando' + "`n#" | adb shell su`. Las comillas dentro de `su -c "..."` se rompen.
+- Borrado automático: `limpiar.sh` sin argumentos solo simula. No quites sus comprobaciones ni lo ejecutes con `borrar` a mano sin permiso de la persona.
 - Registro: `/data/adb/pixel-buzon/mover.log`. Estado: `ESTADO.txt` en la carpeta de red.
 - Lee los "Tropiezos conocidos" de `COMO-FUNCIONA.md` antes de modificar scripts.
 - La sección 15 del README dice qué partes no se han probado desde cero. Si falla una de esas, sospecha también del script, no solo del usuario.

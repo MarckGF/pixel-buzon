@@ -194,13 +194,33 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 |---|---|
 | Actualizar Magisk por encima de 30.6 | Las versiones nuevas no caben en la partición de arranque. |
 | Poner PIN, patrón o huella | Tras un reinicio, el buzón no arranca hasta que alguien lo desbloquee. |
-| Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** Para liberar espacio usa foto de perfil → **Libera espacio en este dispositivo**. |
+| Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** El espacio se libera solo (ver *Borrado automático*, abajo). Si quieres hacerlo a mano: foto de perfil → **Libera espacio en este dispositivo**. |
 | Volver a bloquear el bootloader | Con el arranque modificado, el teléfono puede no volver a encender. |
 | Actualizar paquetes de Termux a mano | Si lo haces, repite después la sección 8, que corrige los permisos. |
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo y sin aviso**.
 
 **Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio y últimos movimientos. Si la hora no avanza en 10 minutos, algo se paró.
+
+### Borrado automático
+
+Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **menos de 30 GB libres**, borra del teléfono lo más antiguo que ya está en Google Fotos y para al llegar a 40 GB. En la nube no borra nada.
+
+- Solo borra un archivo si Google Fotos tiene registrado **exactamente el mismo contenido**, con la subida terminada y fuera de la papelera. Ante la duda, no borra.
+- ⚠️ Después, **Google Fotos es la única copia**, salvo que guardes los originales en otro lado.
+- Para ver qué borraría si quedaran 5 GB, sin borrar nada:
+
+  ```powershell
+  "LIBRE_GB=5 /data/adb/magisk/busybox sh /data/adb/pixel-buzon/limpiar.sh`n#" | .\herramientas\platform-tools\adb.exe shell su
+  ```
+
+- **Para desactivarlo:**
+
+  ```powershell
+  "touch /data/adb/pixel-buzon/no-limpiar`n#" | .\herramientas\platform-tools\adb.exe shell su
+  ```
+
+  Para activarlo de nuevo, lo mismo con `rm` en lugar de `touch`.
 
 ## 12. Problemas y soluciones
 
@@ -218,6 +238,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 | Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
 | Un archivo no sale del buzón | Mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
 | Sale del buzón pero no sube | Abre Google Fotos y mira si pide algo. Revisa la sección 9. |
+| "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
 ### La carpeta dice que no tienes permiso
@@ -278,8 +299,9 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | ACC | 2023.10.16 (202310160) | Limita la batería a 70 % | `fe071f77a6300f1c14aee1ffc8e22452e448635a7a40e6d97480f3b44fb8c795` |
 | Termux (F-Droid) | código 1002 | Entorno donde corre Samba | `e6265a57eb5ca363808488e3b01955958bed93bc0c8a0d281849b363b11027ec` |
 | Samba (repositorio de Termux) | 4.25.4 | La carpeta de red | Se instala la vigente ese día |
+| sqlite (repositorio de Termux) | 3.55.0 | Consultar qué está en la nube antes de borrar | Se instala la vigente ese día |
 | Google Fotos | 8.4.0 | Sube a la nube | Play Store |
-| Scripts propios | carpeta `telefono\` | Mover archivos, batería, estado | |
+| Scripts propios | carpeta `telefono\` | Mover archivos, borrado automático, batería, estado | |
 
 ## 14. Qué hace cada script
 
@@ -289,7 +311,7 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | `2-revisar-telefono.ps1` | Nada. |
 | `3-desbloquear.ps1` | **Borra el teléfono.** Pide escribir `BORRAR`. |
 | `4-root.ps1` | Graba el arranque modificado. Pide escribir `GRABAR`. También activa el encendido al recibir corriente. Con `-SoloParchar` prepara la imagen y no graba. |
-| `5-instalar-buzon.ps1` | Instala ACC, Termux, Samba y los scripts. Usa `instalar-en-telefono.sh`. |
+| `5-instalar-buzon.ps1` | Instala ACC, Termux, Samba, sqlite y los scripts. Usa `instalar-en-telefono.sh`. |
 | `6-comprobar.ps1` | Nada. Crea y borra un archivo de prueba en la carpeta. Usa `comprobar-en-telefono.sh`. |
 
 ### Los comandos importantes, por si hay que hacerlo a mano
@@ -327,6 +349,7 @@ dumpsys deviceidle whitelist +com.termux
 | Pasos 1, 2 y 6 | Ejecutados completos con el Pixel XL. El 1, también desde un ZIP nuevo en una carpeta con espacios y acentos. |
 | Paso 4, preparar la imagen | Ejecutado, también desde cero con la descarga de Google. El resultado es **idéntico, byte a byte**, al arranque que usa hoy el teléfono. |
 | Paso 5 | Ejecutado completo, con reinicio, sobre un teléfono **ya instalado**. |
+| Borrado automático | Probado en el Pixel XL con archivos de prueba: borró solo los que estaban en la nube, y una imagen borrada así siguió en Google Fotos. **Aún no se ha visto** actuar por falta real de espacio. |
 | Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
 | Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |
 | Pixel (2016) pequeño, `sailfish` | **Sin probar.** |

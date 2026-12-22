@@ -142,6 +142,8 @@ while true; do
     iptables -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
   pass
   [ $((n % 10)) -eq 0 ] && ( status )   # aparte: un error aqui no debe parar el buzon
+  # Cada hora, la primera a los 5 minutos: si queda poco espacio, borra lo que ya esta en la nube.
+  [ $((n % 120)) -eq 10 ] && [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" borrar </dev/null >/dev/null 2>&1
   n=$((n + 1))
   sleep 30
 done

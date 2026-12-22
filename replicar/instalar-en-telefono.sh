@@ -29,6 +29,13 @@ if [ ! -x $P/bin/smbd ]; then
   rm -f /data/local/tmp/apt.log
 fi
 echo "- Samba: $(termux 'smbd --version')"
+if [ ! -x $P/bin/sqlite3 ]; then
+  echo "- Instalando sqlite (para el borrado automatico)"
+  termux "apt-get update && apt-get -y install sqlite" > /data/local/tmp/apt.log 2>&1
+  [ -x $P/bin/sqlite3 ] || { tail -15 /data/local/tmp/apt.log; fallo "no se instalo sqlite (hay Internet?)"; }
+  rm -f /data/local/tmp/apt.log
+fi
+termux "sqlite3 -version" >/dev/null || fallo "sqlite no funciona"
 
 echo "- Configuracion"
 termux "mkdir -p $P/etc/samba $P/var/log/samba $P/var/run/samba $P/var/lock/samba $P/var/lib/samba/private $P/var/cache/samba"
@@ -48,6 +55,8 @@ echo "- Scripts"
 mkdir -p $D /data/adb/service.d /storage/emulated/0/Buzon
 put() { cp $1 $2.tmp && chmod 755 $2.tmp && chown 0:0 $2.tmp && mv -f $2.tmp $2 || fallo "copiar $2"; }
 /data/adb/magisk/busybox sh -n $O/mover.sh || fallo "mover.sh esta danado"
+/data/adb/magisk/busybox sh -n $O/limpiar.sh || fallo "limpiar.sh esta danado"
+put $O/limpiar.sh $D/limpiar.sh
 put $O/mover.sh $D/mover.sh
 put $O/bajar-a-70.sh $D/bajar-a-70.sh
 put $O/pixel-buzon.sh /data/adb/service.d/pixel-buzon.sh

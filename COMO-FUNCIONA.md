@@ -20,6 +20,8 @@ PC / dron / otros ──SMB 445──► iptables ──► smbd 4445 (usuario d
 
 Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. Un archivo tarda hasta unos 90 s en salir.
 
+**Borrado automático:** cada hora, `mover.sh` llama a `limpiar.sh borrar`. En la base de Google Fotos (`gphotos0.db`), `dedup_key` es la huella SHA-1 del archivo en base64. El script copia la base, busca lo que consta en `remote_media` con la misma huella y tamaño, subida terminada, fuera de la papelera, con clave del servidor y sin nada en cola, y antes de borrar vuelve a calcular la huella del archivo real. La consulta se hace aunque sobre espacio, para notar a tiempo si Google cambia el formato; el resultado queda en `limpieza.ultima`. Sin la palabra `borrar` solo simula.
+
 **Batería:** `battery_charging_enabled=0` deja la batería en reposo y el teléfono vive del cable; es el que usa ACC. `charging_enabled=0` la descarga aunque haya cable; lo usa `bajar-a-70.sh` al arrancar si pasa de 72 %. La carga real es `bms/capacity`; `battery/capacity` va por detrás.
 
 ### Dónde está cada cosa
@@ -28,6 +30,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 |---|---|---|
 | Arranque | `/data/adb/service.d/pixel-buzon.sh` (relanza el mover si muere) | `telefono\pixel-buzon.sh` |
 | Bucle principal | `/data/adb/pixel-buzon/mover.sh` (busybox de Magisk) | `telefono\mover.sh` |
+| Borrado automático | `/data/adb/pixel-buzon/limpiar.sh` | `telefono\limpiar.sh` |
 | Bajada de batería | `/data/adb/pixel-buzon/bajar-a-70.sh` | `telefono\bajar-a-70.sh` |
 | Samba | `/data/data/com.termux/files/usr/etc/samba/smb.conf` y `users.map` | `telefono\smb.conf` (`@TERMUXUSER@` y `@SUBRED@` se rellenan al instalar) |
 | Registro | `/data/adb/pixel-buzon/mover.log` (rota a 1 MB) | |
@@ -64,8 +67,8 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 
 1. Sin PIN, con bootloader desbloqueado y sin parches desde 2019: quien tenga el teléfono entra a la cuenta de Google.
 2. Una PC autorizada por ADB tiene root.
-3. Google Fotos es la única copia si se borran los originales.
+3. Google Fotos es la única copia si se borran los originales; el borrado automático quita también la del teléfono.
 4. Lo que pase de 10 GB (video) o 200 MB (foto) se queda sin respaldo **y sin aviso**.
-5. El teléfono se puede llenar. El borrado automático de Android está activado, sin plazo definido (90 días de fábrica, sin verificar).
+5. El teléfono todavía se puede llenar: con archivos que Google no respalda, si llegan más rápido de lo que suben o si Google Fotos cambia el formato de su base. El borrado automático de Android está activado, sin plazo definido (90 días de fábrica, sin verificar).
 6. Un JPEG al que solo le falte la vista previa final se da por bueno; la foto principal está entera.
 7. El cifrado SMB puede reducir la velocidad: medimos 49 MB/s sin cifrar y 22 MB/s cifrado y recién reiniciado.

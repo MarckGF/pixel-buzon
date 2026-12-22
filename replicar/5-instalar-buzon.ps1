@@ -47,7 +47,7 @@ $clave = LeerClave $cred
 
 Paso 'Samba y scripts (la primera vez tarda unos minutos)'
 & $adb shell 'rm -rf /data/local/tmp/buzon; mkdir -p /data/local/tmp/buzon'
-foreach ($f in 'smb.conf','mover.sh','pixel-buzon.sh','bajar-a-70.sh') { Subir "$Raiz\telefono\$f" "/data/local/tmp/buzon/$f" }
+foreach ($f in 'smb.conf','mover.sh','limpiar.sh','pixel-buzon.sh','bajar-a-70.sh') { Subir "$Raiz\telefono\$f" "/data/local/tmp/buzon/$f" }
 Subir "$PSScriptRoot\instalar-en-telefono.sh" '/data/local/tmp/buzon/instalar.sh'
 [IO.File]::WriteAllText("$Tmp\.p", $clave); & $adb push "$Tmp\.p" /data/local/tmp/buzon/.p | Out-Null; Remove-Item "$Tmp\.p"; $clave = $null
 $sal = Root "sh /data/local/tmp/buzon/instalar.sh $sub; rm -rf /data/local/tmp/buzon"; $sal

@@ -35,4 +35,14 @@ if grep -q 'backup_prefs_account_id" value="[0-9]' $F 2>/dev/null; then
 else mal "Google Fotos" "la copia de seguridad no esta activada"; fi
 
 G=$(($(stat -f -c %a /data) / 262144)); [ $G -ge 10 ] && ok "Espacio libre" "$G GB" || mal "Espacio libre" "$G GB"
+if [ ! -f $D/limpiar.sh ] || [ ! -x $P/bin/sqlite3 ]; then mal "Borrado automatico" "no esta instalado (repite el paso 5)"
+elif [ -e $D/no-limpiar ]; then avi "Borrado automatico" "desactivado a mano"
+elif [ ! -f $D/limpieza.ultima ]; then avi "Borrado automatico" "todavia no hizo su primera revision (tarda unos 6 minutos)"
+else
+  R=$(cat $D/limpieza.ultima); E=$(($(date +%s) - $(stat -c %Y $D/limpieza.ultima)))
+  case "$R" in
+    *ERROR:*) mal "Borrado automatico" "$R" ;;
+    *) [ $E -lt 10800 ] && ok "Borrado automatico" "$R" || mal "Borrado automatico" "sin revisar desde $R" ;;
+  esac
+fi
 [ -f $D/mover.log ] && ok "Ultimo registro" "$(tail -1 $D/mover.log)" || avi Registro "todavia vacio"
