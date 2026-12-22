@@ -14,6 +14,12 @@ Paso 'Desbloqueo'
 if ((Prop 'ro.boot.flash.locked') -eq '0') { Bien 'el gestor de arranque ya esta desbloqueado (salta el paso 3)' }
 elseif ((Prop 'sys.oem_unlock_allowed') -eq '1') { Bien 'desbloqueo OEM permitido' }
 else { Alto 'Activa "Desbloqueo de OEM" en Opciones para desarrolladores. Si sale en gris y no deja, es un modelo de operadora (Verizon) y no se puede usar.' }
+Paso 'Restos de otros intentos'
+$resto = @(); $mv = "$(& $adb shell 'magisk -V 2>/dev/null')".Trim()
+if ($mv -match '^\d+$' -and $mv -ne "$MagiskCodigo") { $resto += "Magisk $mv (esta guia usa $MagiskCodigo)" }
+if ($mv -ne "$MagiskCodigo" -and (& $adb shell pm list packages com.topjohnwu.magisk)) { $resto += 'la app Magisk de antes' }
+if ($mv -ne "$MagiskCodigo" -and (& $adb shell pm list packages com.termux)) { $resto += 'Termux de antes' }
+if ($resto) { Aviso "Encontrado: $($resto -join ', '). Empieza de cero: mira 'Si ya lo intentaste con otra guia' en la seccion 3." } else { Bien 'nada que estorbe' }
 Paso 'Bateria'
 $b = [int]("$(& $adb shell dumpsys battery | Select-String '^\s*level')" -replace '\D')
 if ($b -ge 50) { Bien "$b %" } else { Alto "$b %. Cargala al menos al 50 % antes de seguir." }

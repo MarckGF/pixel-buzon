@@ -24,7 +24,9 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 
 ## Para diagnosticar
 
-- Empieza siempre por `6-comprobar.ps1`: solo lee.
+- Empieza siempre por `6-comprobar.ps1`: no cambia nada y prueba a escribir en la carpeta.
+- Pregunta al principio si ya lo intentó con otra guía. Si es así, aplica "Si ya lo intentaste con otra guía" (sección 3) antes de nada.
+- Ante un "permiso denegado", mira la tabla de permisos de la sección 12. No propongas desactivar SELinux ni `chmod 777`.
 - Los scripts son para **Windows PowerShell 5.1**. En Linux o macOS no funcionan; los comandos equivalentes están en la sección 14 del README.
 - Para ejecutar algo como root, mándalo por la tubería: `'comando' + "`n#" | adb shell su`. Las comillas dentro de `su -c "..."` se rompen.
 - Registro: `/data/adb/pixel-buzon/mover.log`. Estado: `ESTADO.txt` en la carpeta de red.

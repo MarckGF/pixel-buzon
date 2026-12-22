@@ -25,6 +25,7 @@ Bien 'instalado'
 Paso 'Termux'
 if (-not (& $adb shell pm list packages com.termux)) { & $adb install "$Desc\termux\com.termux_1002.apk" }
 if (-not (& $adb shell pm list packages com.termux)) { Alto 'Termux no se instalo. Mira el telefono: si Play Protect pregunta, elige "Instalar de todas formas", y repite.' }
+if ("$(& $adb shell 'dumpsys package com.termux | grep -m1 targetSdk')" -match 'targetSdk=(\d+)' -and [int]$Matches[1] -gt 28) { Alto 'Este Termux no es el de F-Droid y Android no le deja ejecutar programas. Desinstalalo en el telefono y repite.' }
 if ("$(Root '[ -x /data/data/com.termux/files/usr/bin/apt-get ] && echo si')".Trim() -ne 'si') {
   Write-Host '   Abriendo Termux por primera vez (necesita Internet)...'
   & $adb shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; monkey -p com.termux -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'
@@ -34,7 +35,7 @@ if ("$(Root '[ -x /data/data/com.termux/files/usr/bin/apt-get ] && echo si')".Tr
 Bien 'listo'
 
 Paso 'Clave de la carpeta'
-$cred = Get-ChildItem $Raiz -Filter 'credenciales-*.txt' | Where-Object { (Get-Content $_.FullName -Raw) -match [regex]::Escape("\\$ip\") } | Select-Object -First 1 -ExpandProperty FullName
+$cred = Credencial $ip
 if ($cred) { Bien "se conserva la de $(Split-Path $cred -Leaf)" }
 else {
   $abc = 'abcdefghijkmnpqrstuvwxyz23456789'; $b = New-Object byte[] 12; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
@@ -42,7 +43,7 @@ else {
   "Carpeta: \\$ip\buzon`r`nUsuario: pixel`r`nClave:   $(-join ($b | ForEach-Object { $abc[$_ % 32] }))" | Set-Content -Encoding utf8 $cred
   Bien "nueva, guardada en $(Split-Path $cred -Leaf)"
 }
-$clave = ((Get-Content $cred | Where-Object { $_ -like 'Clave:*' }) -replace '^Clave:\s*').Trim()
+$clave = LeerClave $cred
 
 Paso 'Samba y scripts (la primera vez tarda unos minutos)'
 & $adb shell 'rm -rf /data/local/tmp/buzon; mkdir -p /data/local/tmp/buzon'
@@ -56,5 +57,8 @@ Paso 'Reinicio para comprobar que todo vuelve solo (no toques el telefono)'
 & $adb reboot; Start-Sleep 15; $ok = $false
 foreach ($i in 1..60) { if (Puerto $ip) { $ok = $true; break }; Start-Sleep 2 }
 if (-not $ok) { Alto "La carpeta no responde en $ip. Ejecuta 6-comprobar.ps1 para ver que falta." }
+Start-Sleep 5; $mot = ProbarCarpeta $ip (LeerClave $cred)
+if ($mot) { Alto "La carpeta responde, pero $mot. Mira 'La carpeta dice que no tienes permiso' en la seccion 12." }
+Bien 'se puede entrar, escribir, leer y borrar'
 Bien "carpeta disponible: \\$ip\buzon  (usuario pixel; la clave esta en $(Split-Path $cred -Leaf))"
 Write-Host "`nSigue con la seccion 9 de la guia." -ForegroundColor Green

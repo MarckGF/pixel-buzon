@@ -80,6 +80,16 @@ powershell -ExecutionPolicy Bypass -File .\replicar\2-revisar-telefono.ps1
 
 ✅ **Correcto si termina en:** `Telefono apto.` Este paso solo mira; no cambia nada.
 
+### Si ya lo intentaste con otra guía
+
+Los restos de otro intento (otro Magisk, otro Termux, módulos, permisos a medias) dan errores difíciles de entender. Lo más seguro es empezar limpio. **Esto borra el teléfono:** guarda antes lo que quieras conservar.
+
+1. **Ajustes → Sistema → Opciones avanzadas → Opciones de recuperación → Borrar todos los datos.**
+2. **No vuelvas a bloquear el gestor de arranque.** Si ya estaba desbloqueado, déjalo así.
+3. Haz la sección 5, repite `2-revisar-telefono.ps1` y, si dice que ya está desbloqueado, salta la sección 4 y sigue con la 6. El paso 4 graba el arranque oficial con Magisk 30.6 encima del anterior.
+
+Si instalaste otro sistema (LineageOS u otra ROM), esto no lo quita: primero hay que volver al Android oficial de Google, y esta guía no lo cubre.
+
 ## 4. Desbloquea el teléfono ⚠️ BORRA TODO
 
 ```powershell
@@ -208,6 +218,23 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 | Sale del buzón pero no sube | Abre Google Fotos y mira si pide algo. Revisa la sección 9. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
+### La carpeta dice que no tienes permiso
+
+Suele confundir porque hay **varios permisos distintos**, y tener uno no da los demás:
+
+| Permiso | Quién lo da | En esta guía |
+|---|---|---|
+| Superusuario | Magisk, aplicación por aplicación. Tener root no se lo da a todas. | Sección 7 |
+| Almacenamiento de Termux | Android | Paso 5, automático |
+| SELinux: bloquea aunque los permisos normales estén bien | Android | Paso 5 corrige las etiquetas. **No hace falta desactivarlo.** |
+| Puerto 445, el que usa Windows | Reservado a root | Samba usa el 4445 y se redirige |
+| Usuario y clave de la carpeta | Samba. **No** es la cuenta de Google ni la de Windows. | Archivo `credenciales-….txt` |
+
+1. Ejecuta `6-comprobar.ps1`. Entra en la carpeta y prueba a escribir, leer y borrar; si algo falla, dice cuál de las tres.
+2. **Si dice que no deja entrar**, es la clave: borra la guardada en el Administrador de credenciales de Windows, cierra sesión en Windows y vuelve a entrar.
+3. **Si deja entrar pero no escribir**, repite `5-instalar-buzon.ps1`, que vuelve a poner los permisos.
+4. **Si sigue igual**, lo más probable es que haya restos de otra guía: ver la sección 3.
+
 ### Recuperación si no arranca
 
 No borra tus datos; solo quita el root. Cambia `marlin` por `sailfish` si es el Pixel pequeño.
@@ -261,7 +288,7 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | `3-desbloquear.ps1` | **Borra el teléfono.** Pide escribir `BORRAR`. |
 | `4-root.ps1` | Graba el arranque modificado. Pide escribir `GRABAR`. También activa el encendido al recibir corriente. Con `-SoloParchar` prepara la imagen y no graba. |
 | `5-instalar-buzon.ps1` | Instala ACC, Termux, Samba y los scripts. Usa `instalar-en-telefono.sh`. |
-| `6-comprobar.ps1` | Nada. Usa `comprobar-en-telefono.sh`. |
+| `6-comprobar.ps1` | Nada. Crea y borra un archivo de prueba en la carpeta. Usa `comprobar-en-telefono.sh`. |
 
 ### Los comandos importantes, por si hay que hacerlo a mano
 

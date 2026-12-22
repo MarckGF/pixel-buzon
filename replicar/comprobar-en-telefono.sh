@@ -26,6 +26,8 @@ N=$(ls -ZR $H/files 2>/dev/null | grep -c 'app_data_file:s0 '); [ "$N" = 0 ] && 
 dumpsys deviceidle whitelist | grep -q com.termux && ok "Ahorro de energia" "Termux exento" || mal "Ahorro de energia" "Termux no esta exento: la red se cortara"
 grep -E '^ *hosts allow' $P/etc/samba/smb.conf | grep -q "$(ip -4 addr show wlan0 | grep -oE 'inet [0-9]+\.[0-9]+\.[0-9]+\.' | cut -c6-)" && ok Subred "coincide con el Wi-Fi" || mal Subred "smb.conf no acepta la red actual (repite el paso 5)"
 
+[ "$(dumpsys package com.termux | grep -cE '(READ|WRITE)_EXTERNAL_STORAGE: granted=true')" -ge 2 ] && ok Almacenamiento "Termux puede leer y escribir" || mal Almacenamiento "Termux no tiene permiso (repite el paso 5)"
+
 F=/data/data/com.google.android.apps.photos/shared_prefs/photos.backup.backup_prefs.xml
 if grep -q 'backup_prefs_account_id" value="[0-9]' $F 2>/dev/null; then
   ok "Google Fotos" "copia de seguridad activada"

@@ -6,7 +6,10 @@ Telefono
 $dev = Prop 'ro.product.device'; $id = Prop 'ro.build.id'; $ser = Prop 'ro.serialno'
 if ($dev -notin 'marlin','sailfish') { Alto "Modelo no admitido: $dev" }
 if ((Prop 'ro.boot.flash.locked') -ne '0') { Alto 'El gestor de arranque sigue bloqueado. Haz antes el paso 3.' }
-if (-not $SoloParchar -and "$(& $adb shell 'magisk -V 2>/dev/null')".Trim() -eq "$MagiskCodigo") { Bien 'Ya tiene Magisk 30.6. Sigue con el paso 5.'; exit 0 }
+if (-not $SoloParchar -and "$(& $adb shell 'magisk -V 2>/dev/null')".Trim() -eq "$MagiskCodigo") {
+  if (-not (& $adb shell pm list packages com.topjohnwu.magisk)) { & $adb install "$Desc\magisk\Magisk-v30.6.apk" }
+  Bien 'Ya tiene Magisk 30.6. Sigue con la seccion 7 de la guia.'; exit 0
+}
 
 $dir = "$Desc\arranque\$dev-$id"; New-Item -ItemType Directory -Force $dir | Out-Null
 Paso "Arranque original de $dev $id"

@@ -56,3 +56,20 @@ function Puerto($ip, $p = 445) {
   $c = New-Object Net.Sockets.TcpClient
   try { return ($c.ConnectAsync($ip, $p).Wait(2000) -and $c.Connected) } catch { return $false } finally { $c.Close() }
 }
+function Credencial($ip) { Get-ChildItem $Raiz -Filter 'credenciales-*.txt' | Where-Object { (Get-Content $_.FullName -Raw) -match [regex]::Escape("\\$ip\") } | Select-Object -First 1 -ExpandProperty FullName }
+
+# Entra en la carpeta con usuario y clave, escribe un archivo pequeno, lo lee y lo borra. Devuelve '' si todo va bien, o el motivo.
+function ProbarCarpeta($ip, $clave) {
+  $r = "\\$ip\buzon"; $mia = $false; $f = "$r\prueba-permisos-$PID.txt"
+  if (-not (Get-SmbMapping -RemotePath $r -ErrorAction SilentlyContinue)) {
+    try { New-SmbMapping -RemotePath $r -UserName 'pixel' -Password $clave -Persistent $false -ErrorAction Stop | Out-Null; $mia = $true }
+    catch { return "no deja entrar: $("$($_.Exception.Message)".Trim())" }
+  }
+  try {
+    try { [IO.File]::WriteAllText($f, 'prueba') } catch { return "deja entrar pero no escribir: $($_.Exception.InnerException.Message)" }
+    try { if ([IO.File]::ReadAllText($f) -ne 'prueba') { return 'lo escrito no coincide con lo leido' } } catch { return "deja escribir pero no leer: $($_.Exception.InnerException.Message)" }
+    try { [IO.File]::Delete($f) } catch { return "deja escribir pero no borrar: $($_.Exception.InnerException.Message)" }
+    return ''
+  } finally { if ($mia) { Remove-SmbMapping -RemotePath $r -Force -ErrorAction SilentlyContinue | Out-Null } }
+}
+function LeerClave($cred) { ((Get-Content $cred | Where-Object { $_ -like 'Clave:*' }) -replace '^Clave:\s*').Trim() }
