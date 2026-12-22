@@ -1,0 +1,58 @@
+# Funciones compartidas. No se ejecuta solo. (Sin acentos a proposito: PowerShell 5.1 los estropea.)
+$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'
+$Raiz = Split-Path $PSScriptRoot -Parent
+$adb  = "$Raiz\herramientas\platform-tools\adb.exe"
+$fb   = "$Raiz\herramientas\platform-tools\fastboot.exe"
+$Desc = "$Raiz\descargas"
+$Tmp  = Join-Path $env:TEMP 'pixel-replicar'; New-Item -ItemType Directory -Force $Tmp | Out-Null
+$MagiskCodigo = 30600
+
+function Paso($t)  { Write-Host "`n>> $t" -ForegroundColor Cyan }
+function Bien($t)  { Write-Host "   [OK] $t" -ForegroundColor Green }
+function Aviso($t) { Write-Host "   [!]  $t" -ForegroundColor Yellow }
+function Alto($t)  { Write-Host "`n   [ALTO] $t`n" -ForegroundColor Red; exit 1 }
+function Prop($p)  { "$(& $adb shell getprop $p)".Trim() }
+function Fast { & $fb @args 2>&1 | ForEach-Object { "$_" } }
+
+function Confirmar($palabra, $texto) {
+  Write-Host "`n   $texto" -ForegroundColor Yellow
+  if ((Read-Host "   Escribe $palabra para seguir (cualquier otra cosa cancela)") -cne $palabra) { Alto 'Cancelado. No se ha cambiado nada.' }
+}
+
+# Exige un solo telefono conectado, encendido y autorizado.
+function Telefono {
+  if (-not (Test-Path $adb)) { Alto 'Falta adb. Ejecuta antes 1-preparar-pc.ps1' }
+  $l = @(& $adb devices | Select-Object -Skip 1 | Where-Object { $_ -match '\S' })
+  if ($l.Count -eq 0) { Alto 'No veo ningun telefono. Revisa el cable (que sea de datos), y que la depuracion USB este activada.' }
+  if ($l.Count -gt 1) { Alto 'Hay mas de un telefono conectado. Deja solo el que vas a preparar.' }
+  if ($l[0] -match 'unauthorized') { Alto 'El telefono pide permiso en su pantalla: marca "Permitir siempre" y acepta. Luego repite.' }
+  if ($l[0] -notmatch '\sdevice$') { Alto "Estado inesperado: $($l[0])" }
+}
+
+# Ejecuta texto como root. El "#" final absorbe el retorno de carro que anade PowerShell.
+function Root([string]$s) { ($s.Replace("`r","") + "`n#") | & $adb shell su }
+function TieneRoot { "$(Root 'id -u')".Trim() -eq '0' }
+
+function EsperarAndroid($seg = 240) {
+  $t = Get-Date
+  while (((Get-Date) - $t).TotalSeconds -lt $seg) {
+    if ("$(& $adb get-state 2>$null)" -eq 'device' -and (Prop 'sys.boot_completed') -eq '1') { return $true }
+    Start-Sleep 3
+  }
+  return $false
+}
+function EsperarFastboot($seg = 60) {
+  $t = Get-Date
+  while (((Get-Date) - $t).TotalSeconds -lt $seg) { if (& $fb devices) { return $true }; Start-Sleep 2 }
+  return $false
+}
+function Subir($origen, $destino) {   # copia un texto quitando los finales de linea de Windows
+  $f = Join-Path $Tmp (Split-Path $destino -Leaf)
+  [IO.File]::WriteAllText($f, [IO.File]::ReadAllText($origen).Replace("`r",""), (New-Object Text.UTF8Encoding($false)))
+  & $adb push $f $destino 2>$null | Out-Null; Remove-Item $f
+}
+function IpTelefono { if ("$(& $adb shell ip -4 addr show wlan0)" -match 'inet (\d+\.\d+\.\d+\.\d+)') { $Matches[1] } }
+function Puerto($ip, $p = 445) {
+  $c = New-Object Net.Sockets.TcpClient
+  try { return ($c.ConnectAsync($ip, $p).Wait(2000) -and $c.Connected) } catch { return $false } finally { $c.Close() }
+}

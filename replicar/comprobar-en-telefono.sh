@@ -1,0 +1,36 @@
+#!/system/bin/sh
+# Revision de solo lectura. Cada linea: ESTADO|que|detalle
+ok() { echo "OK|$1|$2"; }
+mal() { echo "MAL|$1|$2"; }
+avi() { echo "AVISO|$1|$2"; }
+H=/data/data/com.termux; P=$H/files/usr; D=/data/adb/pixel-buzon; S=/sys/class/power_supply
+T=$(stat -c %u $H 2>/dev/null)
+
+[ "$(magisk -V)" = 30600 ] && ok Magisk 30.6 || mal Magisk "version $(magisk -V); la probada es 30600"
+[ "$(getenforce)" = Enforcing ] && ok SELinux activo || avi SELinux "$(getenforce)"
+locksettings verify 2>/dev/null | grep -q 'verified successfully' && ok Bloqueo "sin PIN" || mal Bloqueo "tiene PIN: el buzon no volvera solo tras un reinicio"
+
+pgrep -f accd.sh >/dev/null && ok ACC corriendo || mal ACC "no esta corriendo"
+C=/data/adb/vr25/acc-data/config.txt
+grep -q '^dischargePolarity=[+-]' $C 2>/dev/null && ok "ACC polaridad" "$(grep '^dischargePolarity=' $C)" || mal "ACC polaridad" "vacia: ACC no limita nada"
+ok Bateria "$(cat $S/bms/capacity) % real, $(($(cat $S/battery/temp) / 10)) C"
+[ "$(cat $S/bms/capacity)" -le 73 ] || { pgrep -f bajar-a-70.sh >/dev/null && avi "Bateria >73 %" "bajando a 70; es normal las primeras horas" || mal "Bateria >73 %" "y nadie la esta bajando"; }
+
+pgrep -f pixel-buzon/mover.sh >/dev/null && ok Mover corriendo || mal Mover "parado"
+SP=$(pidof smbd)
+if [ -n "$SP" ]; then
+  X=$(cat /proc/$SP/attr/current | tr -d '\0'); case "$X" in u:r:untrusted_app*) ok Samba "corriendo como app normal" ;; *) avi Samba "contexto $X" ;; esac
+else mal Samba parado; fi
+iptables -t nat -S PREROUTING | grep -q 'dport 445 .*4445' && ok Redireccion "445 a 4445" || mal Redireccion "falta"
+N=$(ls -ZR $H/files 2>/dev/null | grep -c 'app_data_file:s0 '); [ "$N" = 0 ] && ok Etiquetas correctas || avi Etiquetas "$N archivos de Termux mal etiquetados (repite el paso 5)"
+dumpsys deviceidle whitelist | grep -q com.termux && ok "Ahorro de energia" "Termux exento" || mal "Ahorro de energia" "Termux no esta exento: la red se cortara"
+grep -E '^ *hosts allow' $P/etc/samba/smb.conf | grep -q "$(ip -4 addr show wlan0 | grep -oE 'inet [0-9]+\.[0-9]+\.[0-9]+\.' | cut -c6-)" && ok Subred "coincide con el Wi-Fi" || mal Subred "smb.conf no acepta la red actual (repite el paso 5)"
+
+F=/data/data/com.google.android.apps.photos/shared_prefs/photos.backup.backup_prefs.xml
+if grep -q 'backup_prefs_account_id" value="[0-9]' $F 2>/dev/null; then
+  ok "Google Fotos" "copia de seguridad activada"
+  grep -q 'backup_prefs_storage_policy" value="0"' $F && ok "Calidad" original || avi "Calidad" "no parece original: revisala en la app"
+else mal "Google Fotos" "la copia de seguridad no esta activada"; fi
+
+G=$(($(stat -f -c %a /data) / 262144)); [ $G -ge 10 ] && ok "Espacio libre" "$G GB" || mal "Espacio libre" "$G GB"
+[ -f $D/mover.log ] && ok "Ultimo registro" "$(tail -1 $D/mover.log)" || avi Registro "todavia vacio"

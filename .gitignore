@@ -1,0 +1,7 @@
+# Nunca publicar claves ni descargas de terceros
+credenciales*
+descargas/
+herramientas/
+*.img
+*.apk
+*.zip

@@ -1,0 +1,20 @@
+# PASO 2. Solo mira el telefono; no cambia nada.
+. "$PSScriptRoot\comun.ps1"
+Telefono
+$dev = Prop 'ro.product.device'; $and = Prop 'ro.build.version.release'; $id = Prop 'ro.build.id'
+Paso "Modelo: $(Prop 'ro.product.model') ($dev)"
+if ($dev -in 'marlin','sailfish') { Bien 'Pixel de primera generacion: ilimitado en calidad original' }
+else { Alto 'No es un Pixel (2016) ni un Pixel XL (2016). Esta guia NO sirve tal cual y los demas modelos no tienen calidad original ilimitada. No sigas.' }
+if ($dev -eq 'sailfish') { Aviso 'El montaje solo se ha probado en un Pixel XL (marlin). Deberia funcionar igual, pero seras el primero.' }
+Paso "Android $and, compilacion $id"
+if ($id -eq 'QP1A.191005.007.A3') { Bien 'es la ultima version oficial' }
+elseif ($and -eq '10') { Aviso 'Es Android 10 pero no la ultima. Mejor actualiza en Ajustes > Sistema > Actualizacion.' }
+else { Alto 'Actualiza primero a Android 10 en Ajustes > Sistema > Actualizacion del sistema (repite hasta que diga que esta al dia).' }
+Paso 'Desbloqueo'
+if ((Prop 'ro.boot.flash.locked') -eq '0') { Bien 'el gestor de arranque ya esta desbloqueado (salta el paso 3)' }
+elseif ((Prop 'sys.oem_unlock_allowed') -eq '1') { Bien 'desbloqueo OEM permitido' }
+else { Alto 'Activa "Desbloqueo de OEM" en Opciones para desarrolladores. Si sale en gris y no deja, es un modelo de operadora (Verizon) y no se puede usar.' }
+Paso 'Bateria'
+$b = [int]("$(& $adb shell dumpsys battery | Select-String '^\s*level')" -replace '\D')
+if ($b -ge 50) { Bien "$b %" } else { Alto "$b %. Cargala al menos al 50 % antes de seguir." }
+Write-Host "`nTelefono apto." -ForegroundColor Green

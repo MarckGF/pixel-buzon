@@ -1,0 +1,71 @@
+# Cómo funciona por dentro
+
+Para instalarlo, sigue el [README](README.md). Esto es para quien quiera entenderlo o modificarlo.
+
+## 1. Cómo funciona
+
+```
+PC / dron / otros ──SMB 445──► iptables ──► smbd 4445 (usuario de Termux, contexto de app normal)
+                                                 │
+                                   /storage/emulated/0/Buzon
+                                                 │  mover.sh (root), cada 30 s
+                                   /storage/emulated/0/DCIM/Camera ──► Google Fotos
+```
+
+**`mover.sh`** mueve un archivo solo si cumple todo esto:
+1. Es foto o video. `.SRT`, `.LRF` y demás se quedan en `Buzon`.
+2. Lleva 60 s sin cambios (`ctime`) y ningún proceso de Termux lo tiene abierto.
+3. No tiene huecos: Windows reserva el tamaño final desde el principio, así que una copia cortada parece completa.
+4. Si es MP4/MOV, sus bloques están enteros y tiene índice. Si es JPEG, tiene el final de la imagen principal.
+
+Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. Un archivo tarda hasta unos 90 s en salir.
+
+**Batería:** `battery_charging_enabled=0` deja la batería en reposo y el teléfono vive del cable; es el que usa ACC. `charging_enabled=0` la descarga aunque haya cable; lo usa `bajar-a-70.sh` al arrancar si pasa de 72 %. La carga real es `bms/capacity`; `battery/capacity` va por detrás.
+
+### Dónde está cada cosa
+
+| Pieza | En el teléfono | Copia en la PC |
+|---|---|---|
+| Arranque | `/data/adb/service.d/pixel-buzon.sh` (relanza el mover si muere) | `telefono\pixel-buzon.sh` |
+| Bucle principal | `/data/adb/pixel-buzon/mover.sh` (busybox de Magisk) | `telefono\mover.sh` |
+| Bajada de batería | `/data/adb/pixel-buzon/bajar-a-70.sh` | `telefono\bajar-a-70.sh` |
+| Samba | `/data/data/com.termux/files/usr/etc/samba/smb.conf` y `users.map` | `telefono\smb.conf` (`@TERMUXUSER@` y `@SUBRED@` se rellenan al instalar) |
+| Registro | `/data/adb/pixel-buzon/mover.log` (rota a 1 MB) | |
+| Estado visible | `Buzon/ESTADO.txt`, cada 5 min aprox. | `\\IP-DEL-TELEFONO\buzon\ESTADO.txt` |
+| ACC | `/data/adb/vr25/acc-data/config.txt` | |
+
+
+## 2. Por qué se hizo así
+
+| Decisión | Motivo |
+|---|---|
+| Magisk 30.6, no más nuevo | Con 31.1 la imagen medía 34,391,338 bytes y la partición 33,554,432 (Magisk issue 9808). |
+| `LEGACYSAR=true` | Sin eso el kernel no carga el ramdisk y no hay root. |
+| Grabar sin probar en RAM | `fastboot boot` falla con `dtb not found`, incluso con la imagen original. |
+| Samba en Termux | SMB moderno con clave, desde un repositorio conocido. |
+| `smbd` sin root y con contexto de app | Si se compromete, queda limitado. Antes corría en el contexto de Magisk. |
+| `valid users = (usuario de Termux) root` | Samba sin root ve a su propio usuario como `root`. |
+| Termux en la lista blanca de `deviceidle` | Sin eso Android descarta sus paquetes de red. |
+| `discharge_polarity=+` en ACC | Sin eso, ACC espera a que se desenchufe el cable y nunca limita nada. |
+| Sin PIN | Con cifrado por archivo, nada arranca hasta desbloquear. |
+
+## 3. Tropiezos conocidos
+
+- `pidof smbd` solo ve al padre; los hijos se llaman `smbd: client …`. Usar `pgrep -u`.
+- El `sh` de Android calcula con 32 bits: falla desde 2 GB.
+- El `df` del busybox de Magisk parte la línea en dos al arrancar; usar `stat -f`. En ash, un error aritmético cierra el script entero.
+- En el shell de Android, `r` es un alias: no usarlo como función.
+- Los comandos root se mandan por la tubería a `adb shell su`; las comillas con `su -c` se rompen.
+- **Instalar o actualizar paquetes de Termux como root deja mal las etiquetas SELinux** y Samba no arranca. El paso 5 lo corrige.
+- `acc -t` se queda esperando si la batería está "Full".
+- **Nunca borrar los archivos de bloqueo de pantalla desde root:** se pueden perder los datos cifrados.
+
+## 4. Riesgos que quedan
+
+1. Sin PIN, con gestor de arranque desbloqueado y sin parches desde 2019: quien tenga el teléfono entra a la cuenta de Google.
+2. Una PC autorizada por ADB tiene root.
+3. Google Fotos es la única copia si se borran los originales.
+4. Lo que pase de 10 GB (video) o 200 MB (foto) se queda sin respaldo **y sin aviso**.
+5. El teléfono se puede llenar. El borrado automático de Android está activado, sin plazo definido (90 días de fábrica, sin verificar).
+6. Un JPEG al que solo le falte la vista previa final se da por bueno; la foto principal está entera.
+7. El cifrado SMB puede reducir la velocidad: medimos 49 MB/s sin cifrar y 22 MB/s cifrado y recién reiniciado.

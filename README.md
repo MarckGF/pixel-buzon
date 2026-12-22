@@ -1,0 +1,298 @@
+# Convertir un Google Pixel de 2016 en buzón de respaldo a Google Fotos
+
+> ⚠️ Esto **borra el teléfono**, quita protecciones de fábrica y anula cualquier garantía. Úsalo solo con un teléfono dedicado a esto y bajo tu responsabilidad. No es un proyecto de Google.
+
+Al terminar tendrás una carpeta de red. Todo lo que copies en ella sube solo a Google Fotos, en calidad original y sin gastar cuota.
+
+- **Tiempo:** 1 a 2 horas, casi todo esperas.
+- **Borra el teléfono por completo.**
+- Haz los pasos **en orden**. Cada script revisa lo anterior y se detiene con `[ALTO]` si algo no está bien. Si ves `[ALTO]`, lee la frase, corrige eso y repite el mismo paso. No te saltes ninguno.
+
+---
+
+## 1. ¿Sirve tu Pixel?
+
+| Modelo | ¿Sirve? |
+|---|---|
+| **Pixel XL (2016)**, nombre interno `marlin` | Sí. Es el que está probado. |
+| **Pixel (2016)**, nombre interno `sailfish` | Debería. Mismo sistema y misma generación, pero **nadie lo ha probado con esta guía**. |
+| Pixel 2, 3, 3a, 4, 4a, 5 | **No** para esto. Según prensa especializada, hoy solo tienen ilimitado con compresión ("Ahorro de almacenamiento"). Los scripts se niegan a seguir. |
+| Pixel 6 o posterior | **No.** |
+
+Dos cosas que hacen que un Pixel de 2016 **no** sirva:
+
+- **Es de Verizon.** La opción "Desbloqueo de OEM" sale en gris y no se puede activar. Compruébalo antes de comprarlo.
+- **Batería inflada.** Si la pantalla está levantada o el teléfono no apoya plano, no lo uses: va a estar enchufado siempre.
+
+## 2. Qué necesitas
+
+- El teléfono y un **cable USB de datos** (algunos cables solo cargan).
+- Una PC con **Windows 10 u 11** y unos 6 GB libres.
+- Wi-Fi, con la PC y el teléfono en la **misma red**.
+- La cuenta de Google donde quieres guardar las fotos.
+- Estos archivos: en esta página de GitHub, botón verde **Code → Download ZIP**. Luego clic derecho sobre el ZIP → **Extraer todo**. **No lo ejecutes desde dentro del ZIP.**
+
+> El paso 8 crea un archivo `credenciales-….txt` con la clave de tu carpeta. **No lo compartas ni lo subas a Internet.**
+
+### Cómo abrir la ventana de comandos
+
+1. Abre en el Explorador de Windows la carpeta extraída, la que contiene `replicar` y `telefono`.
+2. Haz clic en la barra de direcciones, escribe `powershell` y pulsa Intro.
+3. Se abre una ventana azul o negra. **Todos los comandos de esta guía se pegan ahí** (clic derecho para pegar) y se ejecutan con Intro.
+
+### Prepara la PC
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\1-preparar-pc.ps1
+```
+
+Windows puede pedir permiso de administrador una vez, para el controlador USB: pulsa **Sí**.
+
+✅ **Correcto si termina en:** `PC lista.`
+
+## 3. Prepara el teléfono
+
+En el teléfono:
+
+1. Enciéndelo y conéctalo al Wi-Fi. No hace falta poner tu cuenta todavía, porque se va a borrar.
+2. **Ajustes → Sistema → Actualización del sistema.** Actualiza y repite hasta que diga que está al día (Android 10).
+3. **Ajustes → Información del teléfono.** Toca 7 veces seguidas "Número de compilación", hasta que diga que ya eres desarrollador.
+4. **Ajustes → Sistema → Opciones avanzadas → Opciones para desarrolladores.** Activa:
+   - **Desbloqueo de OEM**
+   - **Depuración USB**
+5. Conéctalo a la PC. En el teléfono aparece "¿Permitir depuración USB?": marca **Permitir siempre** y acepta.
+
+En la PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\2-revisar-telefono.ps1
+```
+
+✅ **Correcto si termina en:** `Telefono apto.` Este paso solo mira; no cambia nada.
+
+## 4. Desbloquea el teléfono ⚠️ BORRA TODO
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\3-desbloquear.ps1
+```
+
+1. Escribe `BORRAR` (en mayúsculas) cuando lo pida.
+2. **Mira el teléfono:** con los botones de volumen elige **UNLOCK THE BOOTLOADER** y confirma con el botón de encendido.
+3. Elige **Start** y pulsa encendido.
+
+El teléfono se borra y arranca como nuevo. Desde ahora, al encender verás un aviso de que el dispositivo no es seguro: **es normal**, continúa solo.
+
+## 5. Configura el teléfono recién borrado
+
+1. Pasa el asistente inicial: Wi-Fi y **tu cuenta de Google**.
+2. Cuando ofrezca PIN, patrón o huella: **NO pongas ninguno** (Omitir). Con PIN, el buzón no volverá solo después de un corte de luz.
+3. Repite los puntos 3, 4 y 5 de la sección 3 (opciones de desarrollador y depuración USB), porque se borraron.
+4. **No actualices nada de Magisk**, ni ahora ni nunca (sección 11).
+
+> Sin PIN, cualquiera que tenga el teléfono en la mano entra a tu cuenta de Google. Déjalo en un lugar seguro.
+
+## 6. Instala el root (Magisk)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\4-root.ps1
+```
+
+1. Escribe `ACEPTO` para descargar la imagen oficial de Google (1.4 GB).
+2. Espera. Comprueba que la descarga sea idéntica a la de Google y que la imagen quepa.
+3. Escribe `GRABAR`. **No desconectes el cable.**
+
+✅ **Correcto si dice:** `[OK] Magisk 30.6 funcionando`
+
+> Guarda la carpeta `descargas\arranque\`. El archivo `boot.img` que contiene es lo que recupera el teléfono si algún día no arranca.
+
+## 7. Da permiso de superusuario a la PC
+
+1. En la PC, pega esto:
+
+   ```powershell
+   .\herramientas\platform-tools\adb.exe shell su -c id
+   ```
+
+2. En el teléfono sale una ventana de Magisk: toca **Permitir** (o "Conceder"), con la opción **para siempre**.
+
+✅ **Correcto si la PC muestra:** `uid=0(root)`
+
+Si no salió la ventana o se cerró: abre la app **Magisk** en el teléfono → pestaña **Superusuario** → activa **Shell**, y repite. Si Magisk pide "configuración adicional", acepta y deja que reinicie. Si ofrece **actualizarse, di que no**.
+
+## 8. Instala el buzón
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\5-instalar-buzon.ps1
+```
+
+Tarda entre 5 y 15 minutos y **reinicia el teléfono una o dos veces**. No lo toques.
+
+✅ **Correcto si dice:** `[OK] carpeta disponible: \\192.168.x.x\buzon`
+
+Anota esa dirección. La clave queda en un archivo `credenciales-buzon-….txt` dentro de esta misma carpeta.
+
+Si falla, se puede repetir las veces que haga falta: no borra fotos ni cambia la clave.
+
+## 9. Activa Google Fotos (a mano)
+
+1. **Play Store → Google Fotos → Actualizar.**
+2. Abre Google Fotos. Foto de perfil → **Ajustes de Fotos → Copia de seguridad**.
+3. **Actívala** y comprueba que la cuenta sea la correcta.
+4. **Calidad de la copia de seguridad: Calidad original.** Si no aparece la opción de calidad, es normal: Google la oculta en cuentas con ilimitado.
+5. Datos móviles: desactivados.
+
+## 10. Comprueba todo
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
+```
+
+✅ **Correcto si termina en:** `Todo correcto.` El aviso `bajando a 70` es normal las primeras horas.
+
+**Prueba real, obligatoria antes de borrar ningún original:**
+
+1. En el Explorador de Windows escribe `\\192.168.x.x\buzon` (tu dirección). Usuario `pixel` y la clave del archivo de credenciales.
+2. Copia **una foto y un video**.
+3. Espera unos 2 minutos: desaparecen de la carpeta. Eso significa que pasaron a la cámara.
+4. Cuando hayan subido, ábrelos en [photos.google.com](https://photos.google.com), pulsa la **ⓘ** y comprueba dos cosas: que la resolución sea la original y que **no ocupen espacio**.
+
+**Últimos dos ajustes:**
+
+- **Reserva la IP del teléfono en tu router** ("reserva DHCP" o "IP fija"). Si no, un día cambiará y la carpeta dejará de aparecer. Si cambia, repite la sección 8.
+- **Prueba el corte de luz:** apaga el teléfono, desconecta el cable y conéctalo a un cargador. Debería encender solo, y la carpeta volver en alrededor de un minuto.
+
+---
+
+## 11. Reglas para no romperlo
+
+| No hagas esto | Por qué |
+|---|---|
+| Actualizar Magisk por encima de 30.6 | Las versiones nuevas no caben en la partición de arranque. |
+| Poner PIN, patrón o huella | Tras un reinicio, el buzón no arranca hasta que alguien lo desbloquee. |
+| Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** Para liberar espacio usa foto de perfil → **Liberar espacio**. |
+| Volver a bloquear el gestor de arranque | Con el arranque modificado, el teléfono puede no volver a encender. |
+| Actualizar paquetes de Termux a mano | Si lo haces, repite después la sección 8, que corrige los permisos. |
+
+**Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo y sin aviso**.
+
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio y últimos movimientos. Si la hora no avanza en 10 minutos, algo se paró.
+
+## 12. Averías
+
+| Qué pasa | Qué hacer |
+|---|---|
+| "No veo ningún teléfono" | Otro cable u otro puerto USB. Desbloquea la pantalla y acepta el permiso de depuración. |
+| "No aparece en modo fastboot" | Repite la sección 2 (controlador) y prueba otro puerto USB. |
+| "Desbloqueo de OEM" en gris | Conéctalo al Wi-Fi, espera unos minutos y reinicia. Si sigue igual, es de operadora y no sirve. |
+| "Google no lista una imagen para…" | El teléfono no está en la última versión. Actualízalo (sección 3). **No uses una imagen de otra versión.** |
+| "NO CABE" | Estás usando otro Magisk. Tiene que ser 30.6. No se ha grabado nada. |
+| **El teléfono no arranca** | Ver *Recuperación*, abajo. |
+| La carpeta no aparece en Windows | ¿Cambió la IP? Ejecuta la sección 10: te dice la actual. |
+| Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
+| Un archivo no sale del buzón | Mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
+| Sale del buzón pero no sube | Abre Google Fotos y mira si pide algo. Revisa la sección 9. |
+| La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
+
+### Recuperación si no arranca
+
+No borra tus datos; solo quita el root. Cambia `marlin` por `sailfish` si es el Pixel pequeño.
+
+1. Mantén pulsado encendido hasta que se apague. Luego mantén **volumen abajo + encendido** hasta ver el menú de arranque.
+2. Conéctalo a la PC y pega:
+
+   ```powershell
+   .\herramientas\platform-tools\fastboot.exe flash boot ".\descargas\arranque\marlin-QP1A.191005.007.A3\boot.img"
+   .\herramientas\platform-tools\fastboot.exe reboot
+   ```
+
+---
+
+## 13. Versiones exactas
+
+Usa estas. Los scripts las descargan y comprueban su suma SHA-256.
+
+### En la PC
+
+| Qué | Versión | Dónde queda | ¿Se instala en Windows? |
+|---|---|---|---|
+| Windows (donde se probó) | 11 Pro, 10.0.26300 | | |
+| Windows PowerShell | 5.1 | Viene con Windows | |
+| Android platform-tools (`adb`, `fastboot`) | 37.0.3-16887417 | `herramientas\platform-tools` | No, es portátil |
+| **Controlador USB de Google** | r13 (`android_winusb.inf`, 11.0.0.0) | `descargas\usb_driver` | **Sí. Es lo único instalado.** |
+
+Windows también guarda la clave de la carpeta en el Administrador de credenciales, si marcas "Recordar".
+
+Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`, anota su nombre `oemNNN.inf` y, como administrador, `pnputil /delete-driver oemNNN.inf /uninstall`. El resto se quita borrando la carpeta.
+
+### En el teléfono
+
+| Qué | Versión | Para qué | SHA-256 del archivo |
+|---|---|---|---|
+| Android | 10, `QP1A.191005.007.A3` | Sistema oficial; no se cambia | marlin: `bef6653301371b66bd7fca968cf52013c0bf6862f0c7a70a275b0f0d45ab3888`<br>sailfish: `d455265945bb936a653730031af7d7a4aba70dc0c775024666a53491c9833b61` |
+| Gestor de arranque / radio | `8996-012001-1908071822` / `8996-130361-1905270421` | Vienen con Android | |
+| Magisk | **30.6** (30600) | Root | `f1ffc3c9a5614c251ba6bada308163acc3c3d844cf01d33f55a8bc151adc34ce` |
+| ACC | 2023.10.16 (202310160) | Limita la batería a 70 % | `fe071f77a6300f1c14aee1ffc8e22452e448635a7a40e6d97480f3b44fb8c795` |
+| Termux (F-Droid) | código 1002 | Entorno donde corre Samba | `e6265a57eb5ca363808488e3b01955958bed93bc0c8a0d281849b363b11027ec` |
+| Samba (repositorio de Termux) | 4.25.4 | La carpeta de red | Se instala la vigente ese día |
+| Google Fotos | 8.4.0 | Sube a la nube | Play Store |
+| Scripts propios | carpeta `telefono\` | Mover archivos, batería, estado | |
+
+## 14. Qué hace cada script
+
+| Script | Qué cambia |
+|---|---|
+| `1-preparar-pc.ps1` | Descarga herramientas. Instala el controlador USB. |
+| `2-revisar-telefono.ps1` | Nada. |
+| `3-desbloquear.ps1` | **Borra el teléfono.** Pide escribir `BORRAR`. |
+| `4-root.ps1` | Graba el arranque modificado. Pide escribir `GRABAR`. También activa el encendido al recibir corriente. Con `-SoloParchar` prepara la imagen y no graba. |
+| `5-instalar-buzon.ps1` | Instala ACC, Termux, Samba y los scripts. Usa `instalar-en-telefono.sh`. |
+| `6-comprobar.ps1` | Nada. Usa `comprobar-en-telefono.sh`. |
+
+### Los comandos importantes, por si hay que hacerlo a mano
+
+```powershell
+# Desbloquear (BORRA TODO)
+adb reboot bootloader
+fastboot flashing unlock
+
+# Modificar el arranque: LEGACYSAR=true es imprescindible en estos modelos
+#   (dentro del telefono, con los archivos de Magisk 30.6 y boot.img en la misma carpeta)
+KEEPVERITY=true KEEPFORCEENCRYPT=true PATCHVBMETAFLAG=false RECOVERYMODE=false LEGACYSAR=true sh boot_patch.sh boot.img
+
+# Grabarlo y activar el encendido al recibir corriente
+fastboot flash boot magisk_boot.img
+fastboot oem off-mode-charge 0
+fastboot reboot
+
+# ACC
+magisk --install-module acc.zip
+acca --set discharge_polarity=+ resume_capacity=60 pause_capacity=70 charging_switch="battery/battery_charging_enabled 1 0 --"
+
+# Termux: permisos y exencion de ahorro de energia
+pm grant com.termux android.permission.READ_EXTERNAL_STORAGE
+pm grant com.termux android.permission.WRITE_EXTERNAL_STORAGE
+dumpsys deviceidle whitelist +com.termux
+```
+
+`fastboot boot` (probar la imagen sin grabarla) **no funciona** en el Pixel XL, ni siquiera con la imagen original. Por eso se graba directamente.
+
+## 15. Qué está probado y qué no
+
+| Parte | Estado |
+|---|---|
+| Pasos 1, 2 y 6 | Ejecutados completos con el Pixel XL. El 1, también desde un ZIP nuevo en una carpeta con espacios y acentos. |
+| Paso 4, preparar la imagen | Ejecutado, también desde cero con la descarga de Google. El resultado es **idéntico, byte a byte**, al arranque que usa hoy el teléfono. |
+| Paso 5 | Ejecutado completo, con reinicio, sobre un teléfono **ya instalado**. |
+| Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
+| Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |
+| Pixel (2016) pequeño, `sailfish` | **Sin probar.** |
+
+Si algo falla en un teléfono nuevo, lo más probable es que sea en las filas sin probar. Los scripts se detienen antes de grabar si algo no cuadra.
+
+Cómo funciona por dentro y por qué: [COMO-FUNCIONA.md](COMO-FUNCIONA.md).
+
+## Fuentes
+
+- Límites y tipos de almacenamiento: [ayuda de Google Fotos](https://support.google.com/photos/answer/6193313) y [almacenamiento](https://support.google.com/photos/answer/10100180). Google dice que un Pixel 5 o anterior tiene almacenamiento ilimitado, **sin detallar la calidad por modelo**.
+- Detalle por modelo (prensa, 2019 a 2022): [9to5Google](https://9to5google.com/2021/05/25/google-pixel-photos-perks/), [Android Central](https://androidcentral.com/pixel-owners-will-have-unlimited-photo-backups-life). En el Pixel XL lo comprobamos: cuota 0 con foto y video 4K originales.
+- [Imágenes de fábrica de Google](https://developers.google.com/android/images), [Magisk](https://github.com/topjohnwu/Magisk/releases/tag/v30.6), [ACC](https://github.com/VR-25/acc), [Termux en F-Droid](https://f-droid.org/packages/com.termux/)
