@@ -63,4 +63,5 @@ Fast reboot
 Paso 'Arrancando (hasta 4 minutos)'
 if (-not (EsperarAndroid)) { Alto "No arranca. Recuperacion: apagado, volumen abajo + encendido, y luego:  fastboot flash boot `"$dir\boot.img`"" }
 if ("$(& $adb shell 'magisk -V')".Trim() -eq "$MagiskCodigo") { Bien 'Magisk 30.6 funcionando' } else { Alto 'Arranco, pero sin Magisk.' }
-Write-Host "`nSigue con la seccion 7 de la guia (permiso de superusuario)." -ForegroundColor Green
+& $adb shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; monkey -p com.topjohnwu.magisk -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'
+Write-Host "`nHe abierto la app Magisk en el telefono. Sigue con la seccion 7 de la guia." -ForegroundColor Green

@@ -8,7 +8,7 @@ if (-not (EsperarFastboot)) { Alto 'El telefono no aparece en modo fastboot. Rev
 Fast flashing unlock
 Write-Host @"
 
-   MIRA EL TELEFONO: con los botones de volumen elige "UNLOCK THE BOOTLOADER" y confirma con el de encendido.
+   MIRA EL TELEFONO: con los botones de volumen elige la opcion de desbloquear ("Yes" o "UNLOCK THE BOOTLOADER") y confirma con el de encendido.
    Despues elige "Start" y pulsa encendido. Arrancara borrado, como nuevo (tarda unos minutos).
    Sigue con la seccion 5 de la guia.
 "@ -ForegroundColor Yellow

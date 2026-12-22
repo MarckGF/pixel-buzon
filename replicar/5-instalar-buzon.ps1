@@ -4,6 +4,9 @@ Telefono
 Paso 'Requisitos'
 if (-not (TieneRoot)) { Alto 'No hay permiso de superusuario. Abre Magisk > Superusuario y activa "Shell". Luego repite.' }
 Bien 'root'
+if ("$(Root '[ -x /data/adb/magisk/busybox ] && echo si')".Trim() -ne 'si') { Alto 'Falta la configuracion adicional de Magisk. Abre la app Magisk en el telefono, acepta la configuracion adicional, espera a que reinicie y repite.' }
+Bien 'Magisk completo'
+foreach ($f in "$Desc\acc\acc_v2023.10.16_202310160.zip","$Desc\termux\com.termux_1002.apk") { if (-not (Test-Path $f)) { Alto 'Faltan descargas. Ejecuta antes 1-preparar-pc.ps1' } }
 if ("$(& $adb shell locksettings verify)" -notmatch 'verified successfully') { Alto 'El telefono tiene PIN, patron o clave. Quitalo (Ajustes > Seguridad > Bloqueo de pantalla > Ninguno): con el, el buzon no vuelve solo tras un reinicio.' }
 Bien 'sin bloqueo de pantalla'
 $ip = IpTelefono; if (-not $ip) { Alto 'El telefono no tiene Wi-Fi.' }
@@ -15,11 +18,13 @@ if ("$(Root '[ -d /data/adb/vr25/acc-data ] && echo si')".Trim() -ne 'si') {
   Root 'magisk --install-module /data/local/tmp/acc-nuevo.zip | tail -3; rm /data/local/tmp/acc-nuevo.zip'
   Write-Host '   Reiniciando...'; & $adb reboot; Start-Sleep 15
   if (-not (EsperarAndroid)) { Alto 'No volvio a arrancar.' }; Start-Sleep 30
+  if ("$(Root '[ -d /data/adb/vr25/acc-data ] && echo si')".Trim() -ne 'si') { Alto 'ACC no quedo instalado. Repite este paso; si vuelve a pasar, copia las lineas de arriba.' }
 }
 Bien 'instalado'
 
 Paso 'Termux'
 if (-not (& $adb shell pm list packages com.termux)) { & $adb install "$Desc\termux\com.termux_1002.apk" }
+if (-not (& $adb shell pm list packages com.termux)) { Alto 'Termux no se instalo. Mira el telefono: si Play Protect pregunta, elige "Instalar de todas formas", y repite.' }
 if ("$(Root '[ -x /data/data/com.termux/files/usr/bin/apt-get ] && echo si')".Trim() -ne 'si') {
   Write-Host '   Abriendo Termux por primera vez (necesita Internet)...'
   & $adb shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; monkey -p com.termux -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'

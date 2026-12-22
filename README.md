@@ -40,6 +40,16 @@ Dos cosas que hacen que un Pixel de 2016 **no** sirva:
 2. Haz clic en la barra de direcciones, escribe `powershell` y pulsa Intro.
 3. Se abre una ventana azul o negra. **Todos los comandos de esta guía se pegan ahí** (clic derecho para pegar) y se ejecutan con Intro.
 
+### Si te ayuda una IA
+
+Sirve cualquiera. Copia y pega esto al empezar:
+
+> Quiero montar el proyecto https://github.com/MarckGF/pixel-buzon en mi Google Pixel de 2016. Lee `README.md` y `AGENTS.md` completos antes de contestar. Guíame paso a paso, un paso cada vez, y espera a que te diga qué salió en pantalla antes de seguir. No inventes comandos ni cambies versiones. Avísame antes de cualquier cosa que borre o grabe el teléfono.
+
+- Si la IA no puede abrir enlaces, adjúntale esos dos archivos.
+- Cuando algo falle, pásale el texto completo de la ventana, sobre todo la línea `[ALTO]`.
+- **No le pegues el archivo `credenciales-….txt`** ni la contraseña de tu cuenta de Google. No las necesita.
+
 ### Prepara la PC
 
 ```powershell
@@ -77,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\3-desbloquear.ps1
 ```
 
 1. Escribe `BORRAR` (en mayúsculas) cuando lo pida.
-2. **Mira el teléfono:** con los botones de volumen elige **UNLOCK THE BOOTLOADER** y confirma con el botón de encendido.
+2. **Mira el teléfono:** con los botones de volumen elige la opción de desbloquear (**Yes** o **UNLOCK THE BOOTLOADER**) y confirma con el botón de encendido.
 3. Elige **Start** y pulsa encendido.
 
 El teléfono se borra y arranca como nuevo. Desde ahora, al encender verás un aviso de que el dispositivo no es seguro: **es normal**, continúa solo.
@@ -89,7 +99,7 @@ El teléfono se borra y arranca como nuevo. Desde ahora, al encender verás un a
 3. Repite los puntos 3, 4 y 5 de la sección 3 (opciones de desarrollador y depuración USB), porque se borraron.
 4. **No actualices nada de Magisk**, ni ahora ni nunca (sección 11).
 
-> Sin PIN, cualquiera que tenga el teléfono en la mano entra a tu cuenta de Google. Déjalo en un lugar seguro.
+> Sin PIN, cualquiera que tenga el teléfono en la mano entra a tu cuenta de Google. Déjalo en un lugar seguro y activa la verificación en dos pasos en tu cuenta.
 
 ## 6. Instala el root (Magisk)
 
@@ -107,17 +117,20 @@ powershell -ExecutionPolicy Bypass -File .\replicar\4-root.ps1
 
 ## 7. Da permiso de superusuario a la PC
 
-1. En la PC, pega esto:
+1. En el teléfono, abre la app **Magisk** (el script ya la deja abierta).
+2. Si pide **configuración adicional**, acepta. El teléfono se reinicia solo; espera a que encienda y vuelve a abrir Magisk. **No te saltes esto:** sin ello, el paso siguiente falla.
+3. Si Magisk ofrece **actualizarse, di que no**.
+4. Deja la pantalla del teléfono encendida y a la vista. En la PC, pega esto:
 
    ```powershell
    .\herramientas\platform-tools\adb.exe shell su -c id
    ```
 
-2. En el teléfono sale una ventana de Magisk: toca **Permitir** (o "Conceder"), con la opción **para siempre**.
+5. En el teléfono sale una ventana de Magisk que **dura solo unos segundos**: toca **Conceder** (o "Permitir"), para siempre.
 
-✅ **Correcto si la PC muestra:** `uid=0(root)`
+✅ **Correcto si la PC muestra una línea que empieza por:** `uid=0(root)`
 
-Si no salió la ventana o se cerró: abre la app **Magisk** en el teléfono → pestaña **Superusuario** → activa **Shell**, y repite. Si Magisk pide "configuración adicional", acepta y deja que reinicie. Si ofrece **actualizarse, di que no**.
+Si dice `Permission denied`, no salió la ventana o se cerró: en la app **Magisk** → pestaña **Superusuario** → activa **Shell**, y repite el punto 4.
 
 ## 8. Instala el buzón
 
@@ -125,7 +138,7 @@ Si no salió la ventana o se cerró: abre la app **Magisk** en el teléfono → 
 powershell -ExecutionPolicy Bypass -File .\replicar\5-instalar-buzon.ps1
 ```
 
-Tarda entre 5 y 15 minutos y **reinicia el teléfono una o dos veces**. No lo toques.
+Tarda entre 5 y 15 minutos y **reinicia el teléfono una o dos veces**. No lo toques, salvo si **Play Protect** pregunta por Termux: elige **Instalar de todas formas**.
 
 ✅ **Correcto si dice:** `[OK] carpeta disponible: \\192.168.x.x\buzon`
 
@@ -136,7 +149,7 @@ Si falla, se puede repetir las veces que haga falta: no borra fotos ni cambia la
 ## 9. Activa Google Fotos (a mano)
 
 1. **Play Store → Google Fotos → Actualizar.**
-2. Abre Google Fotos. Foto de perfil → **Ajustes de Fotos → Copia de seguridad**.
+2. Abre Google Fotos y acepta el permiso para ver fotos y videos. Foto de perfil → **Ajustes de Fotos → Copia de seguridad**.
 3. **Actívala** y comprueba que la cuenta sea la correcta.
 4. **Calidad de la copia de seguridad: Calidad original.** Si no aparece la opción de calidad, es normal: Google la oculta en cuentas con ilimitado.
 5. Datos móviles: desactivados.
@@ -188,6 +201,8 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 | "NO CABE" | Estás usando otro Magisk. Tiene que ser 30.6. No se ha grabado nada. |
 | **El teléfono no arranca** | Ver *Recuperación*, abajo. |
 | La carpeta no aparece en Windows | ¿Cambió la IP? Ejecuta la sección 10: te dice la actual. |
+| La sección 10 sale bien en el teléfono, pero la PC no llega a la carpeta | La PC y el teléfono deben estar en la misma red: nada de Wi-Fi de invitados, y apaga la VPN de la PC. |
+| "Falta la configuracion adicional de Magisk" | Haz los puntos 1 y 2 de la sección 7. |
 | Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
 | Un archivo no sale del buzón | Mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
 | Sale del buzón pero no sube | Abre Google Fotos y mira si pide algo. Revisa la sección 9. |
