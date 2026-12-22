@@ -34,6 +34,7 @@ if grep -q 'backup_prefs_account_id" value="[0-9]' $F 2>/dev/null; then
   grep -q 'backup_prefs_storage_policy" value="0"' $F && ok "Calidad" original || avi "Calidad" "no parece original: revisala en la app"
 else mal "Google Fotos" "la copia de seguridad no esta activada"; fi
 
+dumpsys deviceidle whitelist | grep -q com.google.android.apps.photos && dumpsys jobscheduler 2>/dev/null | tr -d '\n' | grep -q ' allowed_time_per_period_ms=86400000.*max_job_count_active=1000000' && ok "Subida en segundo plano" "sin limite de Android" || mal "Subida en segundo plano" "Android puede detenerla (repite el paso 5)"
 G=$(($(stat -f -c %a /data) / 262144)); [ $G -ge 10 ] && ok "Espacio libre" "$G GB" || mal "Espacio libre" "$G GB"
 if [ ! -f $D/limpiar.sh ] || [ ! -x $P/bin/sqlite3 ]; then mal "Borrado automatico" "no esta instalado (repite el paso 5)"
 elif [ -e $D/no-limpiar ]; then avi "Borrado automatico" "desactivado a mano"

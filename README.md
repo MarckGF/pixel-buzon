@@ -198,9 +198,9 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 | Volver a bloquear el bootloader | Con el arranque modificado, el teléfono puede no volver a encender. |
 | Actualizar paquetes de Termux a mano | Si lo haces, repite después la sección 8, que corrige los permisos. |
 
-**Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo y sin aviso**.
+**Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo**; `ESTADO.txt` te avisa.
 
-**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio y últimos movimientos. Si la hora no avanza en 10 minutos, algo se paró.
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
 
 ### Borrado automático
 
@@ -237,7 +237,7 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | "Falta la configuracion adicional de Magisk" | Haz los puntos 1 y 2 de la sección 7. |
 | Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
 | Un archivo no sale del buzón | Mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
-| Sale del buzón pero no sube | Abre Google Fotos y mira si pide algo. Revisa la sección 9. |
+| Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
@@ -338,6 +338,9 @@ acca --set discharge_polarity=+ resume_capacity=60 pause_capacity=70 charging_sw
 pm grant com.termux android.permission.READ_EXTERNAL_STORAGE
 pm grant com.termux android.permission.WRITE_EXTERNAL_STORAGE
 dumpsys deviceidle whitelist +com.termux
+
+# Google Fotos: que no deje de subir en segundo plano (el otro ajuste lo pone mover.sh en cada arranque)
+dumpsys deviceidle whitelist +com.google.android.apps.photos
 ```
 
 `fastboot boot` (probar la imagen sin grabarla) **no funciona** en el Pixel XL, ni siquiera con la imagen original. Por eso se graba directamente.
@@ -349,6 +352,7 @@ dumpsys deviceidle whitelist +com.termux
 | Pasos 1, 2 y 6 | Ejecutados completos con el Pixel XL. El 1, también desde un ZIP nuevo en una carpeta con espacios y acentos. |
 | Paso 4, preparar la imagen | Ejecutado, también desde cero con la descarga de Google. El resultado es **idéntico, byte a byte**, al arranque que usa hoy el teléfono. |
 | Paso 5 | Ejecutado completo, con reinicio, sobre un teléfono **ya instalado**. |
+| Lotes grandes | 62 archivos (47 fotos y 15 videos, el mayor de 2.7 GB) subieron completos con la pantalla apagada y sin abrir la app. **Sin probar:** un video de más de 4 GB. |
 | Borrado automático | Probado en el Pixel XL con archivos de prueba: borró solo los que estaban en la nube, y una imagen borrada así siguió en Google Fotos. **Aún no se ha visto** actuar por falta real de espacio. |
 | Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
 | Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |

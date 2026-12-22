@@ -22,6 +22,10 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 
 **Borrado automático:** cada hora, `mover.sh` llama a `limpiar.sh borrar`. En la base de Google Fotos (`gphotos0.db`), `dedup_key` es la huella SHA-1 del archivo en base64. El script copia la base, busca lo que consta en `remote_media` con la misma huella y tamaño, subida terminada, fuera de la papelera, con clave del servidor y sin nada en cola, y antes de borrar vuelve a calcular la huella del archivo real. La consulta se hace aunque sobre espacio, para notar a tiempo si Google cambia el formato; el resultado queda en `limpieza.ultima`. Sin la palabra `borrar` solo simula.
 
+**Subida en segundo plano:** con la carga cortada, Android cree que no hay cargador y limita las tareas de las apps en segundo plano (20 cada 10 minutos, y unos 10 minutos seguidos de trabajo). Google Fotos se detenía a mitad de un lote. `mover.sh` (función `cuota`) amplía esos límites con `job_scheduler_quota_controller_constants`. Android solo lee el ajuste cuando cambia, no al arrancar, y Google puede sobrescribirlo: por eso se pone en cada inicio y se revisa cada hora. Afecta a todas las apps. Google Fotos está además en la lista blanca de `deviceidle`.
+
+**Estado de la nube:** `limpiar.sh estado` cuenta cuántos archivos de la cámara constan en la nube y avisa en `ESTADO.txt` de los que llevan más de 6 horas sin subir o superan los límites de Google.
+
 **Batería:** `battery_charging_enabled=0` deja la batería en reposo y el teléfono vive del cable; es el que usa ACC. `charging_enabled=0` la descarga aunque haya cable; lo usa `bajar-a-70.sh` al arrancar si pasa de 72 %. La carga real es `bms/capacity`; `battery/capacity` va por detrás.
 
 ### Dónde está cada cosa
@@ -60,6 +64,9 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 - En el shell de Android, `r` es un alias: no usarlo como función.
 - Los comandos root se mandan por la tubería a `adb shell su`; las comillas con `su -c` se rompen.
 - **Instalar o actualizar paquetes de Termux como root deja mal las etiquetas SELinux** y Samba no arranca. El paso 5 lo corrige.
+- `pragma quick_check` completo sobre la base de Google Fotos puede fallar por su índice de búsqueda (FTS), sin que haya daño: se comprueban solo las tablas que se usan.
+- Al reconectar el cable, el kernel vuelve a poner `charging_enabled` en 1: hay que repetirlo.
+- Para ver si Android frena la subida: `dumpsys jobscheduler`, buscar `WITHIN_QUOTA` en los trabajos de Google Fotos.
 - `acc -t` se queda esperando si la batería está "Full".
 - **Nunca borrar los archivos de bloqueo de pantalla desde root:** se pueden perder los datos cifrados.
 
@@ -68,7 +75,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 1. Sin PIN, con bootloader desbloqueado y sin parches desde 2019: quien tenga el teléfono entra a la cuenta de Google.
 2. Una PC autorizada por ADB tiene root.
 3. Google Fotos es la única copia si se borran los originales; el borrado automático quita también la del teléfono.
-4. Lo que pase de 10 GB (video) o 200 MB (foto) se queda sin respaldo **y sin aviso**.
+4. Lo que pase de 10 GB (video) o 200 MB (foto) se queda sin respaldo; `ESTADO.txt` lo avisa.
 5. El teléfono todavía se puede llenar: con archivos que Google no respalda, si llegan más rápido de lo que suben o si Google Fotos cambia el formato de su base. El borrado automático de Android está activado, sin plazo definido (90 días de fábrica, sin verificar).
 6. Un JPEG al que solo le falte la vista previa final se da por bueno; la foto principal está entera.
 7. El cifrado SMB puede reducir la velocidad: medimos 49 MB/s sin cifrar y 22 MB/s cifrado y recién reiniciado.

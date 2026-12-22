@@ -4,6 +4,7 @@
 # Ante cualquier duda (base ilegible, app actualizada con otro formato, huella distinta) no borra nada.
 # Uso: limpiar.sh            simulacion: dice que borraria, sin tocar nada
 #      limpiar.sh borrar     borra de verdad (lo llama mover.sh cada hora)
+#      limpiar.sh estado     no borra: deja en nube.txt cuanto esta en la nube, para ESTADO.txt
 # Para desactivarlo: crear el archivo /data/adb/pixel-buzon/no-limpiar
 DST=${DST:-/storage/emulated/0/DCIM/Camera}
 BASE=${BASE:-/data/adb/pixel-buzon}
@@ -12,6 +13,8 @@ META_GB=${META_GB:-40}      # y para al llegar a esto
 ESPERA=${ESPERA:-3600}      # segundos minimos desde que el archivo llego a la camara
 LIBRE_GB=${LIBRE_GB:-}      # solo para simular con otro espacio libre
 MODO=${1:-simular}
+TARDE=${TARDE:-21600}       # segundos sin subir para avisar en ESTADO.txt
+MAX_FOTO=${MAX_FOTO:-200000000}; MAX_VIDEO=${MAX_VIDEO:-10000000000}   # limites de Google, en bytes
 LOG=$BASE/mover.log
 P=/data/data/com.termux/files/usr
 SQL=${SQL:-$P/bin/sqlite3}
@@ -23,11 +26,16 @@ case "$MODO" in
   simular) log() { echo "$*"; } ;;
   borrar) [ -z "$LIBRE_GB" ] || { echo "LIBRE_GB es solo para simular"; exit 1; }
     log() { echo "$(date '+%F %T') $*" >> "$LOG"; } ;;
-  *) echo "Uso: limpiar.sh [borrar]"; exit 1 ;;
+  estado) log() { :; } ;;
+  *) echo "Uso: limpiar.sh [borrar|estado]"; exit 1 ;;
 esac
 # Resultado de la ultima revision automatica, para comprobar-en-telefono.sh
-ultima() { [ "$MODO" = simular ] || echo "$(date '+%F %T') $*" > "$BASE/limpieza.ultima"; }
-no() { log "LIMPIEZA: no se borra nada: $*"; ultima "ERROR: $*"; exit 1; }
+ultima() { [ "$MODO" != borrar ] || echo "$(date '+%F %T') $*" > "$BASE/limpieza.ultima"; }
+no() {
+  log "LIMPIEZA: no se borra nada: $*"; ultima "ERROR: $*"
+  [ "$MODO" != estado ] || { echo "En la nube: no se pudo consultar ($*)" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma"; }
+  exit 1
+}
 [ "$MODO" = borrar ] && [ -e "$BASE/no-limpiar" ] && { ultima "desactivada"; exit 0; }
 
 libre() { set -- $(stat -f -c '%a %S' /data); echo $(($1 * $2)); }
@@ -42,6 +50,11 @@ rm -rf "$TMPD"; mkdir -p -m 700 "$TMPD" || no "no se pudo crear la carpeta tempo
 db=$(ls -t $GP/gphotos[0-9]*.db 2>/dev/null | head -n 1)
 [ -n "$db" ] || no "no encuentro la base de Google Fotos"
 firma() { stat -c '%s %Y' "$db" "$db-wal" 2>/dev/null; }
+if [ "$MODO" = estado ]; then   # si nada cambio desde la ultima vez y no falta nada, no hace falta copiar la base
+  total=$(find "$DST" -maxdepth 1 -type f ! -name '.*' | wc -l)
+  f="$total $(firma)"
+  grep -q ' faltan ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
+fi
 i=0; bien=
 while [ $i -lt 5 ]; do
   i=$((i + 1)); antes=$(firma)
@@ -50,7 +63,11 @@ while [ $i -lt 5 ]; do
 done
 [ -n "$bien" ] || no "Google Fotos esta escribiendo en su base; se intentara mas tarde"
 sql() { LD_LIBRARY_PATH=$P/lib "$SQL" -batch -init /dev/null "$TMPD/g.db" "$1" 2>"$TMPD/error"; }
-[ "$(sql 'pragma quick_check')" = ok ] || no "la copia de la base no es valida ($(head -n 1 "$TMPD/error"))"
+# Solo las tablas que se usan: el indice de busqueda de Google Fotos (FTS) puede dar error y no afecta.
+for t in local_media remote_media media_key_proxy backup_item_status backup_queue; do
+  r=$(sql "pragma quick_check($t)")
+  [ "$r" = ok ] || no "la copia de la base no es valida en $t ($(echo "$r" | tail -n 1 | cut -c1-120)$(head -n 1 "$TMPD/error"))"
+done
 
 # En la nube: subida terminada, completa, fuera de la papelera, con clave del servidor y sin nada pendiente.
 NUBE="exists (select 1 from remote_media r join media_key_proxy k on k.local_id = r.media_key
@@ -61,6 +78,19 @@ NUBE="exists (select 1 from remote_media r join media_key_proxy k on k.local_id 
   and k.remote_media_key is not null and k.remote_media_key not like 'local:%'
   and (b.state is null or b.state = 1))
   and not exists (select 1 from backup_queue q where q.dedup_key = l.dedup_key)"
+if [ "$MODO" = estado ]; then
+  AQUI="l.filepath like '$DST/%' and l.state = 0 and l.trash_timestamp is null"
+  si=$(sql "select count(*) from local_media l where $AQUI and $NUBE") && [ -n "$si" ] || no "la consulta fallo; quiza Google Fotos cambio su formato"
+  [ "$si" -le "$total" ] || si=$total
+  {
+    if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"; else echo "En la nube: $si de $total, faltan $((total - si))"; fi
+    LARGO="(l.size_bytes > $MAX_VIDEO or (l.mime_type like 'image/%' and l.size_bytes > $MAX_FOTO))"
+    sql "select 'ATENCION: supera el limite de Google y no se va a respaldar: ' || l.filename from local_media l where $AQUI and not ($NUBE) and $LARGO limit 10"
+    sql "select 'ATENCION: lleva mas de ' || ($TARDE / 3600) || ' horas sin subir: ' || l.filename from local_media l
+      where $AQUI and not ($NUBE) and not $LARGO and l.added_timestamp < (strftime('%s','now') - $TARDE) * 1000 order by l.added_timestamp limit 10"
+  } > "$BASE/nube.tmp" && mv -f "$BASE/nube.tmp" "$BASE/nube.txt" && echo "$f" > "$BASE/nube.firma"
+  exit 0
+fi
 VIEJO="l.filepath like '$DST/%' and l.added_timestamp < (strftime('%s','now') - $ESPERA) * 1000"
 sql "select l.dedup_key || '|' || l.size_bytes || '|' || l.filepath from local_media l
   where $VIEJO and l.state = 0 and l.trash_timestamp is null and $NUBE order by l.added_timestamp" > "$TMPD/lista" ||

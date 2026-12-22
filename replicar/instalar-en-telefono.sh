@@ -20,6 +20,7 @@ echo "- Permisos y ahorro de energia"
 pm grant com.termux android.permission.READ_EXTERNAL_STORAGE || fallo "permiso de lectura"
 pm grant com.termux android.permission.WRITE_EXTERNAL_STORAGE || fallo "permiso de escritura"
 dumpsys deviceidle whitelist +com.termux >/dev/null
+dumpsys deviceidle whitelist +com.google.android.apps.photos >/dev/null   # sin esto deja de subir si nadie la abre
 
 if [ ! -x $P/bin/smbd ]; then
   echo "- Instalando Samba"

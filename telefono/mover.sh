@@ -87,8 +87,20 @@ hold() {
   echo "$changed|$1" >> "$WARNED"; log "INCOMPLETO ($2), se queda en el buzon: $1"
 }
 
+# Con la carga cortada (limite de bateria) Android cree que no hay cargador y limita las tareas en segundo plano:
+# Google Fotos deja de subir a mitad de un lote. Aqui se sube ese limite.
+# Android solo lee el ajuste cuando cambia, no al arrancar: por eso al inicio se borra y se vuelve a poner.
+cuota() {
+  k=job_scheduler_quota_controller_constants; w=86400000; m=1000000; v="allowed_time_per_period_ms=$w,max_execution_time_ms=86400000,rate_limiting_window_ms=60000"
+  for b in active working frequent rare; do v="$v,window_size_${b}_ms=$w,max_job_count_$b=$m,max_session_count_$b=$m"; done
+  v="$v,max_job_count_per_rate_limiting_window=$m,max_session_count_per_rate_limiting_window=$m"
+  [ -z "$1" ] && [ "$(settings get global $k </dev/null)" = "$v" ] && return
+  settings delete global $k </dev/null; settings put global $k "$v" </dev/null
+}
+
 # Resumen legible desde la carpeta de red.
 status() {
+  [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" estado </dev/null >/dev/null 2>&1
   b=/sys/class/power_supply/battery; cap=$(cat /sys/class/power_supply/bms/capacity); t=$(($(cat $b/temp) / 10))
   set -- $(stat -f -c '%a %S' /data); free=$(($1 * $2 / 1073741824))
   pend=$(find "$SRC" -type f ! -path '*/.*' ! -name ESTADO.txt | wc -l)
@@ -97,6 +109,7 @@ status() {
     echo "Bateria: $cap %, $t C"
     echo "Espacio libre: $free GB"
     echo "Archivos en el buzon: $pend"
+    cat "$BASE/nube.txt" 2>/dev/null
     [ "$t" -lt 45 ] || echo "ATENCION: temperatura alta"
     [ "$cap" -gt 20 ] || echo "ATENCION: bateria baja, revisar el cable"
     [ "$free" -ge 10 ] || echo "ATENCION: queda poco espacio"
@@ -135,6 +148,7 @@ pass() {
 
 [ -n "$ONCE" ] && { pass; exit; }
 
+( cuota inicio ) >/dev/null 2>&1
 n=0
 while true; do
   pidof smbd >/dev/null || start_smbd
@@ -142,6 +156,7 @@ while true; do
     iptables -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
   pass
   [ $((n % 10)) -eq 0 ] && ( status )   # aparte: un error aqui no debe parar el buzon
+  [ $((n % 120)) -eq 60 ] && ( cuota ) >/dev/null 2>&1   # por si Google lo cambio
   # Cada hora, la primera a los 5 minutos: si queda poco espacio, borra lo que ya esta en la nube.
   [ $((n % 120)) -eq 10 ] && [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" borrar </dev/null >/dev/null 2>&1
   n=$((n + 1))
