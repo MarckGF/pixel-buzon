@@ -94,7 +94,9 @@ cuota() {
   k=job_scheduler_quota_controller_constants; w=86400000; m=1000000; v="allowed_time_per_period_ms=$w,max_execution_time_ms=86400000,rate_limiting_window_ms=60000"
   for b in active working frequent rare; do v="$v,window_size_${b}_ms=$w,max_job_count_$b=$m,max_session_count_$b=$m"; done
   v="$v,max_job_count_per_rate_limiting_window=$m,max_session_count_per_rate_limiting_window=$m"
-  [ -z "$1" ] && [ "$(settings get global $k </dev/null)" = "$v" ] && return
+  a=$(settings get global $k </dev/null)
+  [ -z "$1" ] && [ "$a" = "$v" ] && return
+  [ -n "$1" ] || echo "$(date '+%F %T') se repuso; habia: $a" > "$BASE/cuota.ultima"
   settings delete global $k </dev/null; settings put global $k "$v" </dev/null
 }
 
@@ -156,7 +158,7 @@ while true; do
     iptables -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
   pass
   [ $((n % 10)) -eq 0 ] && ( status )   # aparte: un error aqui no debe parar el buzon
-  [ $((n % 120)) -eq 60 ] && ( cuota ) >/dev/null 2>&1   # por si Google lo cambio
+  [ $((n % 10)) -eq 5 ] && ( cuota ) >/dev/null 2>&1   # cada 5 minutos: Google lo cambia poco despues de arrancar
   # Cada hora, la primera a los 5 minutos: si queda poco espacio, borra lo que ya esta en la nube.
   [ $((n % 120)) -eq 10 ] && [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" borrar </dev/null >/dev/null 2>&1
   n=$((n + 1))
