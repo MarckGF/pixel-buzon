@@ -25,7 +25,7 @@ Bien 'instalado'
 Paso 'Termux'
 if (-not (& $adb shell pm list packages com.termux)) { & $adb install "$Desc\termux\com.termux_1002.apk" }
 if (-not (& $adb shell pm list packages com.termux)) { Alto 'Termux no se instalo. Mira el telefono: si Play Protect pregunta, elige "Instalar de todas formas", y repite.' }
-if ("$(& $adb shell 'dumpsys package com.termux | grep -m1 targetSdk')" -match 'targetSdk=(\d+)' -and [int]$Matches[1] -gt 28) { Alto 'Este Termux no es el de F-Droid y Android no le deja ejecutar programas. Desinstalalo en el telefono y repite.' }
+if ("$(& $adb shell 'dumpsys package com.termux 2>/dev/null | grep targetSdk')" -match 'targetSdk=(\d+)' -and [int]$Matches[1] -gt 28) { Alto 'Este Termux no es el de F-Droid y Android no le deja ejecutar programas. Desinstalalo en el telefono y repite.' }
 if ("$(Root '[ -x /data/data/com.termux/files/usr/bin/apt-get ] && echo si')".Trim() -ne 'si') {
   Write-Host '   Abriendo Termux por primera vez (necesita Internet)...'
   & $adb shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; monkey -p com.termux -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1'
