@@ -97,7 +97,8 @@ No dejes `adb` abierto a toda la red de forma permanente: una PC autorizada tien
 | Disco | 5 GB escritos y leídos sin caché, idénticos |
 | Google Fotos sube desde el disco | 26 archivos, el mayor de 728 MB, con tamaño original y sin gastar cuota |
 | Vuelve solo tras reiniciar | Sí, en unos 52 segundos con hub y disco |
-| Desconexión del disco | Solo simulada por software: lo que llegó mientras tanto esperó y pasó al disco. **Sin probar** desconectándolo a mitad de una copia ni con un corte de luz |
+| Enciende solo al volver la corriente | Sí: apagado, sin cargador en el hub y conectado otra vez, encendió sin tocar botones |
+| Desconexión del disco | Desconectado a mano mientras se escribía: falló solo el archivo en curso, los demás quedaron idénticos y volvió solo al conectarlo. Lo que llega mientras falta espera en la memoria interna y pasa al disco. La copia en curso se corta al irse y al volver el disco: hay que repetirla |
 | `7-dock-opcional.ps1` | Ejecutado sobre un teléfono y un disco **ya preparados**. El formateo se probó con una imagen de disco, **no** con un disco real desde el script |
 | Instalación por `adb tcpip`, como se describe arriba | **Sin probar** de principio a fin |
-| Volver al Wi-Fi al quitar el cable de red | **Dudoso:** una vez hubo que encenderlo a mano |
+| Volver al Wi-Fi al quitar el cable de red | Sí, en 3 segundos. Una vez, antes de esa prueba, hubo que encenderlo a mano |

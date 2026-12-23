@@ -202,7 +202,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo**; `ESTADO.txt` te avisa.
 
-**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Si dice `Google Fotos esta revisando`, espera: es normal tras un reinicio con disco externo, y con 121 archivos tardó unos 15 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
 
 ### Borrado automático
 

@@ -59,7 +59,7 @@ firma() { stat -c '%s %Y' "$db" "$db-wal" 2>/dev/null; }
 if [ "$MODO" = estado ]; then   # si nada cambio desde la ultima vez y no falta nada, no hace falta copiar la base
   total=$(find "$DST" -maxdepth 1 -type f ! -name '.*' | wc -l)
   f="$total $(firma)"
-  grep -q ' faltan ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
+  grep -q ' faltan \| revisando ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
 fi
 i=0; bien=
 while [ $i -lt 5 ]; do
@@ -91,8 +91,18 @@ if [ "$MODO" = estado ]; then
   # Archivos que la app todavia no registro: con esto mover.sh sabe si tiene que despertarla
   vistos=$(sql "select count(distinct l.filepath) from local_media l where $AQUI"); sinver=$((total - ${vistos:-$total})); [ $sinver -gt 0 ] || sinver=0
   echo $sinver > "$BASE/sin-ver"
+  # Tras un reinicio con disco externo la app vuelve a registrar todo con una huella provisional (fake:...) y tarda en
+  # calcular la real. Mientras tanto no se sabe si estan en la nube: no es lo mismo que faltar.
+  rev=$(sql "select count(distinct l.filepath) from local_media l where $AQUI and l.dedup_key like 'fake:%' and not ($NUBE)"); rev=${rev:-0}
+  falta=$((total - si - rev)); [ $falta -ge 0 ] || falta=0
   {
-    if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"; else echo "En la nube: $si de $total, faltan $((total - si))$([ $sinver = 0 ] || echo " ($sinver sin detectar)")"; fi
+    if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"
+    else
+      m="En la nube: $si de $total"
+      [ $falta = 0 ] || { m="$m, faltan $falta"; [ $sinver = 0 ] || m="$m ($sinver sin detectar)"; }
+      [ "$rev" = 0 ] || m="$m; Google Fotos esta revisando $rev (normal tras un reinicio)"
+      echo "$m"
+    fi
     LARGO="(l.size_bytes > $MAX_VIDEO or (l.mime_type like 'image/%' and l.size_bytes > $MAX_FOTO))"
     sql "select 'ATENCION: supera el limite de Google y no se va a respaldar: ' || l.filename from local_media l where $AQUI and not ($NUBE) and $LARGO limit 10"
     sql "select 'ATENCION: lleva mas de ' || ($TARDE / 3600) || ' horas sin subir: ' || l.filename from local_media l
@@ -100,11 +110,18 @@ if [ "$MODO" = estado ]; then
   } > "$BASE/nube.tmp" && mv -f "$BASE/nube.tmp" "$BASE/nube.txt" && echo "$f" > "$BASE/nube.firma"
   exit 0
 fi
-VIEJO="l.filepath like '$DST/%' and l.added_timestamp < (strftime('%s','now') - $ESPERA) * 1000"
-sql "select l.dedup_key || '|' || l.size_bytes || '|' || l.filepath from local_media l
-  where $VIEJO and l.state = 0 and l.trash_timestamp is null and $NUBE order by l.added_timestamp" > "$TMPD/lista" ||
+# La antiguedad es la fecha en que el archivo llego a la camara (ctime): la que anota la app se reinicia cuando vuelve a
+# registrar todo. Cada linea queda: fecha|1 si esta en la nube|huella|tamano|ruta, de lo mas antiguo a lo mas nuevo.
+sql "select (case when l.state = 0 and l.trash_timestamp is null and $NUBE then 1 else 0 end) || '|' || ifnull(l.dedup_key, '') || '|' ||
+  ifnull(l.size_bytes, 0) || '|' || l.filepath from local_media l where l.filepath like '$DST/%'" > "$TMPD/filas" ||
   no "la consulta fallo; quiza Google Fotos cambio su formato ($(head -n 1 "$TMPD/error"))"
-sin=$(sql "select count(*) from local_media l where $VIEJO and not ($NUBE)")
+find "$DST" -maxdepth 1 -type f ! -name '.*' -exec stat -c '%Z|%n' {} + > "$TMPD/fechas" || no "no se pudieron leer las fechas de los archivos"
+awk -v lim=$(($(date +%s) - ESPERA)) '
+  NR == FNR { i = index($0, "|"); fecha[substr($0, i + 1)] = substr($0, 1, i - 1); next }
+  { p = $0; for (k = 0; k < 3; k++) p = substr(p, index(p, "|") + 1)
+    if ((p in fecha) && fecha[p] + 0 < lim + 0) print fecha[p] "|" $0 }' "$TMPD/fechas" "$TMPD/filas" | sort -t '|' -k1,1n -k5 > "$TMPD/viejos"
+grep '^[0-9]*|1|' "$TMPD/viejos" | cut -d '|' -f 3- > "$TMPD/lista"
+sin=$(grep -c '^[0-9]*|0|' "$TMPD/viejos")
 
 # La consulta se hace siempre: asi, si Google cambia su formato, se sabe antes de que falte espacio.
 if [ "$hay" -ge $((MIN_GB * GB)) ]; then

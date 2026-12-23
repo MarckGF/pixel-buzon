@@ -15,13 +15,14 @@ log() { echo "$(date '+%F %T') DISCO: $*" >> $LOG; }
 montado() { grep -q " $1 " /proc/mounts; }
 
 retirar() {
-  rm -f $OK
+  rm -f $OK; blk=
+  # Sin nada montado no se toca Samba: mientras falta el disco se pasa por aqui cada 5 s, y cerrarlo cortaria las copias.
+  montado $M || montado $V/Buzon || montado $V/DCIM/Camera || return
   pkill smbd 2>/dev/null                 # mover.sh lo vuelve a abrir; asi nadie escribe en un disco que ya no esta
   sync
   for p in $V/DCIM/Camera $V/Buzon $M; do
     while montado $p; do umount $p 2>/dev/null || umount -l $p || break; done
   done
-  blk=
 }
 
 poner() {

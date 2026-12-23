@@ -32,7 +32,7 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 - Los scripts son para **Windows PowerShell 5.1**. En Linux o macOS no funcionan; los comandos equivalentes están en la sección 14 del README.
 - Para ejecutar algo como root, mándalo por la tubería: `'comando' + "`n#" | adb shell su`. Las comillas dentro de `su -c "..."` se rompen.
 - Borrado automático: `limpiar.sh` sin argumentos solo simula. No quites sus comprobaciones ni lo ejecutes con `borrar` a mano sin permiso de la persona.
-- Si faltan archivos en la nube, distingue dos casos en `ESTADO.txt`: `sin detectar` (la app no los vio; mira "Detección en Google Fotos" en `COMO-FUNCIONA.md`) o solo `faltan` (los vio y está subiendo). No propongas abrir la app automáticamente como arreglo.
+- Si faltan archivos en la nube, distingue tres casos en `ESTADO.txt`: `Google Fotos esta revisando` (normal tras un reinicio con disco externo; se resuelve solo), `sin detectar` (la app no los vio; mira "Detección en Google Fotos" en `COMO-FUNCIONA.md`) o solo `faltan` (los vio y está subiendo). No propongas abrir la app automáticamente como arreglo.
 - Registro: `/data/adb/pixel-buzon/mover.log`. Estado: `ESTADO.txt` en la carpeta de red.
 - Lee los "Tropiezos conocidos" de `COMO-FUNCIONA.md` antes de modificar scripts.
 - La sección 15 del README dice qué partes no se han probado desde cero. Si falla una de esas, sospecha también del script, no solo del usuario.
