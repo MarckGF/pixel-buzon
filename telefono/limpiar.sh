@@ -33,14 +33,14 @@ esac
 ultima() { [ "$MODO" != borrar ] || echo "$(date '+%F %T') $*" > "$BASE/limpieza.ultima"; }
 no() {
   log "LIMPIEZA: no se borra nada: $*"; ultima "ERROR: $*"
-  [ "$MODO" != estado ] || { echo "En la nube: no se pudo consultar ($*)" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver"; }
+  [ "$MODO" != estado ] || { echo "En la nube: no se pudo consultar ($*)" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver" "$BASE/revisando"; }
   exit 1
 }
 [ "$MODO" = borrar ] && [ -e "$BASE/no-limpiar" ] && { ultima "desactivada"; exit 0; }
 
 # Con disco externo configurado pero ausente no se consulta ni se borra nada.
 if [ -s "$BASE/disco.uuid" ] && [ ! -e /dev/pixel-disco.ok ]; then
-  [ "$MODO" != estado ] || { echo "En la nube: sin consultar, falta el disco externo" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver"; }
+  [ "$MODO" != estado ] || { echo "En la nube: sin consultar, falta el disco externo" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver" "$BASE/revisando"; }
   ultima "en pausa: falta el disco externo"; exit 0
 fi
 
@@ -59,7 +59,7 @@ firma() { stat -c '%s %Y' "$db" "$db-wal" 2>/dev/null; }
 if [ "$MODO" = estado ]; then   # si nada cambio desde la ultima vez y no falta nada, no hace falta copiar la base
   total=$(find "$DST" -maxdepth 1 -type f ! -name '.*' | wc -l)
   f="$total $(firma)"
-  grep -q ' faltan \| revisando ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
+  grep -qE ' faltan | revisando ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
 fi
 i=0; bien=
 while [ $i -lt 5 ]; do
@@ -75,10 +75,11 @@ for t in local_media remote_media media_key_proxy backup_item_status backup_queu
   [ "$r" = ok ] || no "la copia de la base no es valida en $t ($(echo "$r" | tail -n 1 | cut -c1-120)$(head -n 1 "$TMPD/error"))"
 done
 
+# Si el disco desaparece mientras la app revisa, puede dejar el tamano en blanco para siempre: entonces basta la huella.
 # En la nube: subida terminada, completa, fuera de la papelera, con clave del servidor y sin nada pendiente.
 NUBE="exists (select 1 from remote_media r join media_key_proxy k on k.local_id = r.media_key
   left join backup_item_status b on b.dedup_key = r.dedup_key and b.in_locked_folder = 0
-  where r.dedup_key = l.dedup_key and r.size_bytes = l.size_bytes
+  where r.dedup_key = l.dedup_key and (r.size_bytes = l.size_bytes or ifnull(l.size_bytes, 0) = 0)
   and r.state = 0 and r.upload_status = 100 and r.partial_backup = 0 and r.trash_timestamp is null
   and r.server_creation_timestamp > 0 and r.remote_url like 'https://%'
   and k.remote_media_key is not null and k.remote_media_key not like 'local:%'
@@ -94,6 +95,7 @@ if [ "$MODO" = estado ]; then
   # Tras un reinicio con disco externo la app vuelve a registrar todo con una huella provisional (fake:...) y tarda en
   # calcular la real. Mientras tanto no se sabe si estan en la nube: no es lo mismo que faltar.
   rev=$(sql "select count(distinct l.filepath) from local_media l where $AQUI and l.dedup_key like 'fake:%' and not ($NUBE)"); rev=${rev:-0}
+  echo $rev > "$BASE/revisando"   # mover.sh mira si avanza
   falta=$((total - si - rev)); [ $falta -ge 0 ] || falta=0
   {
     if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"
@@ -113,7 +115,8 @@ fi
 # La antiguedad es la fecha en que el archivo llego a la camara (ctime): la que anota la app se reinicia cuando vuelve a
 # registrar todo. Cada linea queda: fecha|1 si esta en la nube|huella|tamano|ruta, de lo mas antiguo a lo mas nuevo.
 sql "select (case when l.state = 0 and l.trash_timestamp is null and $NUBE then 1 else 0 end) || '|' || ifnull(l.dedup_key, '') || '|' ||
-  ifnull(l.size_bytes, 0) || '|' || l.filepath from local_media l where l.filepath like '$DST/%'" > "$TMPD/filas" ||
+  ifnull(nullif(l.size_bytes, 0), ifnull((select max(r.size_bytes) from remote_media r where r.dedup_key = l.dedup_key and r.state = 0), 0)) ||
+  '|' || l.filepath from local_media l where l.filepath like '$DST/%'" > "$TMPD/filas" ||
   no "la consulta fallo; quiza Google Fotos cambio su formato ($(head -n 1 "$TMPD/error"))"
 find "$DST" -maxdepth 1 -type f ! -name '.*' -exec stat -c '%Z|%n' {} + > "$TMPD/fechas" || no "no se pudieron leer las fechas de los archivos"
 awk -v lim=$(($(date +%s) - ESPERA)) '

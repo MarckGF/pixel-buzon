@@ -8,6 +8,7 @@ BASE=${BASE:-/data/adb/pixel-buzon}
 QUIET=${QUIET:-60}          # segundos sin cambios antes de mover
 EXTRA=${EXTRA:-}            # extension adicional, solo para pruebas
 LOTE_MAX=${LOTE_MAX:-600}    # si no paran de llegar archivos, no esperar al lote completo mas de esto
+TRABADO=${TRABADO:-2700}      # segundos sin avanzar para dar por trabada la revision de Google Fotos
 ONCE=${ONCE:-}              # 1 = una sola pasada y sin tocar Samba ni iptables
 LOG=$BASE/mover.log
 WARNED=$BASE/avisados
@@ -107,6 +108,27 @@ lote_listo() {
 
 escanear() { am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$1" >/dev/null 2>&1 </dev/null; }
 
+# Ejecuta el trabajo de deteccion de la app, sin abrirla.
+FOTOS=com.google.android.apps.photos
+detectar() {
+  id=$(dumpsys jobscheduler </dev/null | sed -n "s|.*JOB #[^/]*/\([0-9]*\): [0-9a-f]* $FOTOS/.*MediaMonitorJobSchedulerService.*|\1|p" | head -n 1)
+  [ -n "$id" ] && cmd jobscheduler run -f $FOTOS $id </dev/null >/dev/null 2>&1
+}
+
+# Si el disco desaparece mientras la app revisa los archivos (por ejemplo, tras un reinicio), puede quedarse a medias.
+# Si la cuenta no cambia en TRABADO segundos, se cierra su proceso en segundo plano y se le pide seguir. Hasta 3 veces.
+# "am kill" no toca la app si alguien la tiene abierta. Se cuenta con el tiempo encendido: el reloj puede saltar al arrancar.
+destrabar() {
+  r=$(cat "$BASE/revisando" 2>/dev/null); [ "${r:-0}" -gt 0 ] 2>/dev/null || { rm -f "$BASE/destrabar.n"; return; }
+  read -r h _ < /proc/uptime; h=${h%.*}
+  set -- $(cat "$BASE/destrabar.n" 2>/dev/null)   # cuenta, desde cuando, intentos
+  [ "$1" = "$r" ] && [ "$2" -le "$h" ] || { echo "$r $h 0" > "$BASE/destrabar.n"; return; }
+  [ $((h - $2)) -ge "$TRABADO" ] && [ "$3" -lt 3 ] || return
+  echo "$r $h $(($3 + 1))" > "$BASE/destrabar.n"
+  am kill $FOTOS </dev/null >/dev/null 2>&1; sleep 3; detectar
+  log "Google Fotos no avanzo en $((TRABADO / 60)) minutos con $r archivos por revisar: se reinicio su proceso ($(($3 + 1)))"
+}
+
 # Si la app no vio algun archivo, repetir el escaneo no la despierta: Android no avisa si nada cambio.
 # Intentos impares: se ejecuta su propio trabajo de deteccion. Pares: se escribe en la lista de Android la misma fecha
 # que ya tenia una foto; siempre la despierta, pero a veces repite trabajos durante un minuto. Ningun archivo se toca.
@@ -118,9 +140,7 @@ despertar() {
   echo "$falta $k" > "$BASE/despertar.n"
   if [ $((k % 2)) -eq 1 ]; then
     escanear "$VER"   # por si tampoco lo tenia Android
-    g=com.google.android.apps.photos
-    id=$(dumpsys jobscheduler </dev/null | sed -n "s|.*JOB #[^/]*/\([0-9]*\): [0-9a-f]* $g/.*MediaMonitorJobSchedulerService.*|\1|p" | head -n 1)
-    [ -n "$id" ] && cmd jobscheduler run -f $g $id </dev/null >/dev/null 2>&1 && { log "Google Fotos no ha visto $falta archivos: se pidio la deteccion ($k)"; return; }
+    detectar && { log "Google Fotos no ha visto $falta archivos: se pidio la deteccion ($k)"; return; }
   fi
   for t in images video; do
     fila=$(content query --uri content://media/external/$t/media --projection _id:datetaken --where "_data like '$VER/%' and datetaken > 0" --sort "_id desc" </dev/null 2>/dev/null | head -n 1)
@@ -152,7 +172,7 @@ cuota() {
 # Resumen legible desde la carpeta de red.
 status() {
   [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" estado </dev/null >/dev/null 2>&1
-  despertar
+  despertar; destrabar
   b=/sys/class/power_supply/battery; cap=$(cat /sys/class/power_supply/bms/capacity); t=$(($(cat $b/temp) / 10))
   set -- $(stat -f -c '%a %S' "$VER"); free=$(($1 * $2 / 1073741824))
   BUZ=$SRC; con_disco && ! disco_ok && BUZ=$INTERNO
