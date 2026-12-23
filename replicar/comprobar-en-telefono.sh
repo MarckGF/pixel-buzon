@@ -24,7 +24,18 @@ else mal Samba parado; fi
 iptables -t nat -S PREROUTING | grep -q 'dport 445 .*4445' && ok Redireccion "445 a 4445" || mal Redireccion "falta"
 N=$(ls -ZR $H/files 2>/dev/null | grep -c 'app_data_file:s0 '); [ "$N" = 0 ] && ok Etiquetas correctas || avi Etiquetas "$N archivos de Termux mal etiquetados (repite el paso 5)"
 dumpsys deviceidle whitelist | grep -q com.termux && ok "Ahorro de energia" "Termux exento" || mal "Ahorro de energia" "Termux no esta exento: la red se cortara"
-grep -E '^ *hosts allow' $P/etc/samba/smb.conf | grep -q "$(ip -4 addr show wlan0 | grep -oE 'inet [0-9]+\.[0-9]+\.[0-9]+\.' | cut -c6-)" && ok Subred "coincide con el Wi-Fi" || mal Subred "smb.conf no acepta la red actual (repite el paso 5)"
+for I in eth0 wlan0; do SR=$(ip -4 addr show $I 2>/dev/null | grep -oE 'inet [0-9]+\.[0-9]+\.[0-9]+\.' | cut -c6-); [ -n "$SR" ] && break; done
+[ -n "$SR" ] && grep -E '^ *hosts allow' $P/etc/samba/smb.conf | grep -qF "$SR" && ok Subred "coincide con la red actual ($I)" || mal Subred "smb.conf no acepta la red actual (repite el paso 5)"
+
+if [ -f /data/adb/post-fs-data.d/pixel-red.sh ] && [ ! -e $D/no-red-usb ]; then   # solo con hub: el chip AX88179 dana datos con su controlador viejo
+  X=$(readlink /sys/class/net/eth0/device/driver)
+  if [ "$(cat /sys/bus/usb/drivers_autoprobe)" != 0 ] || ! pgrep -f 'pixel-red.sh bucle' >/dev/null; then mal "Red por cable" "la proteccion no esta activa: quita el cable de red del hub"
+  else case "$X" in
+    */cdc_ncm|*/cdc_ether) ok "Red por cable" "con el controlador correcto (${X##*/})" ;;
+    */ax88179_178a) mal "Red por cable" "con ax88179_178a, que dana los datos: quita el cable de red" ;;
+    *) avi "Red por cable" "no hay hub o su chip no esta disponible (ver red-usb.log)" ;;
+  esac; fi
+fi
 
 [ "$(dumpsys package com.termux | grep -cE '(READ|WRITE)_EXTERNAL_STORAGE: granted=true')" -ge 2 ] && ok Almacenamiento "Termux puede leer y escribir" || mal Almacenamiento "Termux no tiene permiso (repite el paso 5)"
 
@@ -35,7 +46,12 @@ if grep -q 'backup_prefs_account_id" value="[0-9]' $F 2>/dev/null; then
 else mal "Google Fotos" "la copia de seguridad no esta activada"; fi
 
 dumpsys deviceidle whitelist | grep -q com.google.android.apps.photos && dumpsys jobscheduler 2>/dev/null | tr -d '\n' | grep -q ' allowed_time_per_period_ms=86400000.*max_job_count_active=1000000' && ok "Subida en segundo plano" "sin limite de Android" || mal "Subida en segundo plano" "Android puede detenerla (repite el paso 5)"
-G=$(($(stat -f -c %a /data) / 262144)); [ $G -ge 10 ] && ok "Espacio libre" "$G GB" || mal "Espacio libre" "$G GB"
+if [ -s $D/disco.uuid ]; then   # solo con disco externo
+  if [ -e $D/sin-disco ]; then avi "Disco externo" "retirado a mano (borra sin-disco para volver a usarlo)"
+  elif [ -e /dev/pixel-disco.ok ] && grep -q ' /mnt/pixel-disco ext4 rw,' /proc/mounts; then ok "Disco externo" "$(df -h /mnt/pixel-disco | tail -1 | awk '{print $4 " libres de " $2}')"
+  else mal "Disco externo" "no disponible: lo que llegue espera sin respaldarse (conexion del hub, registro)"; fi
+fi
+G=$(($(stat -f -c %a /storage/emulated/0/DCIM/Camera) / 262144)); [ $G -ge 10 ] && ok "Espacio libre" "$G GB" || mal "Espacio libre" "$G GB"
 if [ ! -f $D/limpiar.sh ] || [ ! -x $P/bin/sqlite3 ]; then mal "Borrado automatico" "no esta instalado (repite el paso 5)"
 elif [ -e $D/no-limpiar ]; then avi "Borrado automatico" "desactivado a mano"
 elif [ ! -f $D/limpieza.ultima ]; then avi "Borrado automatico" "todavia no hizo su primera revision (tarda unos 6 minutos)"

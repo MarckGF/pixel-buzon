@@ -7,10 +7,15 @@ DST=${DST:-/storage/emulated/0/DCIM/Camera}
 BASE=${BASE:-/data/adb/pixel-buzon}
 QUIET=${QUIET:-60}          # segundos sin cambios antes de mover
 EXTRA=${EXTRA:-}            # extension adicional, solo para pruebas
+LOTE_MAX=${LOTE_MAX:-600}    # si no paran de llegar archivos, no esperar al lote completo mas de esto
 ONCE=${ONCE:-}              # 1 = una sola pasada y sin tocar Samba ni iptables
 LOG=$BASE/mover.log
 WARNED=$BASE/avisados
 P=/data/data/com.termux/files/usr
+VER=/storage/emulated/0/DCIM/Camera   # la camara, tal como la ve Android
+DISCO=/mnt/pixel-disco                # solo si hay disco.uuid (ver disco.sh)
+DISCO_OK=/dev/pixel-disco.ok
+INTERNO=/data/media/0/Buzon           # el buzon de la memoria interna, aunque el disco lo tape
 NL='
 '
 mkdir -p "$SRC" "$DST" "$BASE"
@@ -82,6 +87,50 @@ has_eoi() {
   [ "$(tail -c +$(($2 + 1)) "$1" | LC_ALL=C tr -cs '\377\331' '\n' | LC_ALL=C tr '\377\331' 'XY' | grep -c XY)" -gt 0 ]
 }
 
+es_medio() {
+  ext=$(printf %s "${1##*.}" | tr 'A-Z' 'a-z')
+  case "$ext" in
+    jpg|jpeg|png|gif|webp|avif|heic|heif|dng|cr2|cr3|nef|arw|raf|orf|rw2|mp4|mov|m4v|avi|mkv|3gp|mts|m2ts) ;;
+    *) [ -n "$EXTRA" ] && [ "$ext" = "$EXTRA" ] ;;
+  esac
+}
+
+# Google Fotos se salta archivos si llegan mientras trabaja: el lote pasa junto, cuando ya no llega nada mas.
+lote_listo() {
+  set -- $(find "$SRC" -type f ! -path '*/.*' ! -name '~*' ! -path "*$NL*" | while IFS= read -r f; do
+    es_medio "$f" && c=$(stat -c %Z "$f" 2>/dev/null) || continue
+    grep -qxF "$c|${f#$SRC/}" "$WARNED" || echo $(($(date +%s) - c))
+  done | sort -n | sed -n '1p;$p')
+  [ $# -gt 0 ] || return 1
+  [ "$1" -ge "$QUIET" ] || [ "${2:-$1}" -ge "$LOTE_MAX" ]
+}
+
+escanear() { am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$1" >/dev/null 2>&1 </dev/null; }
+
+# Si la app no vio algun archivo, repetir el escaneo no la despierta: Android no avisa si nada cambio.
+# Intentos impares: se ejecuta su propio trabajo de deteccion. Pares: se escribe en la lista de Android la misma fecha
+# que ya tenia una foto; siempre la despierta, pero a veces repite trabajos durante un minuto. Ningun archivo se toca.
+despertar() {
+  falta=$(cat "$BASE/sin-ver" 2>/dev/null); [ "${falta:-0}" -gt 0 ] 2>/dev/null || { rm -f "$BASE/despertar.n"; return; }
+  set -- $(cat "$BASE/despertar.n" 2>/dev/null)
+  [ "$1" = "$falta" ] && k=$(($2 + 1)) || k=1
+  [ $k -le 6 ] || return   # media hora sin resultado: es algo que la app no admite
+  echo "$falta $k" > "$BASE/despertar.n"
+  if [ $((k % 2)) -eq 1 ]; then
+    escanear "$VER"   # por si tampoco lo tenia Android
+    g=com.google.android.apps.photos
+    id=$(dumpsys jobscheduler </dev/null | sed -n "s|.*JOB #[^/]*/\([0-9]*\): [0-9a-f]* $g/.*MediaMonitorJobSchedulerService.*|\1|p" | head -n 1)
+    [ -n "$id" ] && cmd jobscheduler run -f $g $id </dev/null >/dev/null 2>&1 && { log "Google Fotos no ha visto $falta archivos: se pidio la deteccion ($k)"; return; }
+  fi
+  for t in images video; do
+    fila=$(content query --uri content://media/external/$t/media --projection _id:datetaken --where "_data like '$VER/%' and datetaken > 0" --sort "_id desc" </dev/null 2>/dev/null | head -n 1)
+    id=$(echo "$fila" | sed -n 's/.*_id=\([0-9]*\).*/\1/p'); fecha=$(echo "$fila" | sed -n 's/.*datetaken=\([0-9]*\).*/\1/p')
+    [ -n "$id" ] && [ -n "$fecha" ] || continue
+    content update --uri content://media/external/$t/media/$id --bind datetaken:l:$fecha </dev/null >/dev/null 2>&1 || continue
+    log "Google Fotos no ha visto $falta archivos: se le aviso con la fecha ($k)"; return
+  done
+}
+
 # Se anota con la fecha de cambio para no volver a analizarlo ni avisar hasta que cambie.
 hold() {
   echo "$changed|$1" >> "$WARNED"; log "INCOMPLETO ($2), se queda en el buzon: $1"
@@ -103,13 +152,16 @@ cuota() {
 # Resumen legible desde la carpeta de red.
 status() {
   [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" estado </dev/null >/dev/null 2>&1
+  despertar
   b=/sys/class/power_supply/battery; cap=$(cat /sys/class/power_supply/bms/capacity); t=$(($(cat $b/temp) / 10))
-  set -- $(stat -f -c '%a %S' /data); free=$(($1 * $2 / 1073741824))
-  pend=$(find "$SRC" -type f ! -path '*/.*' ! -name ESTADO.txt | wc -l)
+  set -- $(stat -f -c '%a %S' "$VER"); free=$(($1 * $2 / 1073741824))
+  BUZ=$SRC; con_disco && ! disco_ok && BUZ=$INTERNO
+  pend=$(find "$BUZ" -type f ! -path '*/.*' ! -name ESTADO.txt | wc -l)
   {
     echo "Buzon Pixel - $(date '+%F %T')"
     echo "Bateria: $cap %, $t C"
     echo "Espacio libre: $free GB"
+    if con_disco; then disco_ok && echo "Disco externo: funcionando" || echo "ATENCION: falta el disco externo; lo que llegue espera en el telefono sin respaldarse"; fi
     echo "Archivos en el buzon: $pend"
     cat "$BASE/nube.txt" 2>/dev/null
     [ "$t" -lt 45 ] || echo "ATENCION: temperatura alta"
@@ -117,16 +169,31 @@ status() {
     [ "$free" -ge 10 ] || echo "ATENCION: queda poco espacio"
     pgrep -f accd.sh >/dev/null || echo "ATENCION: el limitador de carga (ACC) no esta corriendo"
     echo; echo "Ultimos movimientos:"; tail -n 15 "$LOG"
-  } | sed 's/$/\r/' > "$SRC/ESTADO.txt"
+  } | sed 's/$/\r/' > "$BUZ/ESTADO.txt"
+}
+
+# Con disco configurado se trabaja directamente en el. Si no esta disponible, no se mueve nada: todo espera.
+con_disco() { [ -z "$ONCE" ] && [ -s "$BASE/disco.uuid" ]; }
+disco_ok() { [ -e $DISCO_OK ] && grep -q " $DISCO ext4 rw," /proc/mounts; }
+
+# Lo que llego a la memoria interna mientras faltaba el disco pasa a el, comparado antes de borrar el original.
+traer() {
+  find $INTERNO -type f ! -path '*/.*' ! -name '~*' ! -name ESTADO.txt ! -path "*$NL*" | while IFS= read -r f; do
+    rel=${f#$INTERNO/}
+    [ $(($(date +%s) - $(stat -c %Z "$f" 2>/dev/null || date +%s))) -ge "$QUIET" ] && ! is_open "$rel" || continue
+    disco_ok || return
+    d=$DISCO/Buzon/$rel; mkdir -p "${d%/*}"; [ ! -e "$d" ] || d=$DISCO/Buzon/$(date +%s)-${rel##*/}
+    t=$DISCO/Buzon/.traer.tmp
+    if cp -p "$f" "$t" && sync && cmp -s "$f" "$t" && mv "$t" "$d"; then rm -f "$f"; log "de la memoria interna al disco: $rel"
+    else rm -f "$t"; log "ATENCION: no se pudo pasar al disco: $rel"; fi
+  done
 }
 
 pass() {
+  rm -f "$BASE/lote.tmp"
+  lote_listo || return 0
   find "$SRC" -type f ! -path '*/.*' ! -name '~*' ! -path "*$NL*" | while IFS= read -r f; do
-    ext=$(printf %s "${f##*.}" | tr 'A-Z' 'a-z')
-    case "$ext" in
-      jpg|jpeg|png|gif|webp|avif|heic|heif|dng|cr2|cr3|nef|arw|raf|orf|rw2|mp4|mov|m4v|avi|mkv|3gp|mts|m2ts) ;;
-      *) [ -n "$EXTRA" ] && [ "$ext" = "$EXTRA" ] || continue ;;
-    esac
+    es_medio "$f" || continue
     rel=${f#$SRC/}
     changed=$(stat -c %Z "$f" 2>/dev/null) || continue
     [ $(($(date +%s) - changed)) -ge "$QUIET" ] || continue
@@ -142,25 +209,33 @@ pass() {
     stem=${name%.*}; suf=${name##*.}; dest="$DST/$name"; n=1
     while [ -e "$dest" ]; do dest="$DST/${stem}-$n.$suf"; n=$((n + 1)); done
     if mv "$f" "$dest"; then
-      am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$dest" >/dev/null 2>&1 </dev/null
+      echo "${dest##*/}" >> "$BASE/lote.tmp"
       log "$rel -> ${dest##*/}"
     fi
   done
+  [ -s "$BASE/lote.tmp" ] || return 0
+  if [ "$(wc -l < "$BASE/lote.tmp")" -eq 1 ]; then escanear "$VER/$(cat "$BASE/lote.tmp")"; else escanear "$VER"; fi
 }
 
 [ -n "$ONCE" ] && { pass; exit; }
 
 ( cuota inicio ) >/dev/null 2>&1
-n=0
+n=0; pronto=
 while true; do
+  rm -f "$BASE/lote.tmp"
   pidof smbd >/dev/null || start_smbd
   iptables -t nat -C PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445 2>/dev/null ||
     iptables -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
-  pass
-  [ $((n % 10)) -eq 0 ] && ( status )   # aparte: un error aqui no debe parar el buzon
+  if con_disco; then
+    SRC=$DISCO/Buzon; DST=$DISCO/Camera
+    if disco_ok; then e=1; traer; pass; else e=0; fi
+  else e=; pass; fi
+  [ -s "$BASE/lote.tmp" ] && pronto=$((n + 3))   # unos 90 s despues de un lote se mira si la app lo vio
+  if [ $((n % 10)) -eq 0 ] || [ "$n" = "$pronto" ] || [ "$e" != "$ant" ]; then ( status ); fi; ant=$e   # aparte: un error aqui no debe parar el buzon
   [ $((n % 10)) -eq 5 ] && ( cuota ) >/dev/null 2>&1   # cada 5 minutos: Google lo cambia poco despues de arrancar
   # Cada hora, la primera a los 5 minutos: si queda poco espacio, borra lo que ya esta en la nube.
   [ $((n % 120)) -eq 10 ] && [ -f "$BASE/limpiar.sh" ] && /data/adb/magisk/busybox sh "$BASE/limpiar.sh" borrar </dev/null >/dev/null 2>&1
   n=$((n + 1))
-  sleep 30
+  # 30 segundos entre pasadas; Samba se revisa cada 5 porque disco.sh lo cierra al poner o quitar el disco
+  for k in 1 2 3 4 5 6; do sleep 5; pidof smbd >/dev/null || start_smbd; done
 done

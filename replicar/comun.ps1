@@ -51,7 +51,7 @@ function Subir($origen, $destino) {   # copia un texto quitando los finales de l
   [IO.File]::WriteAllText($f, [IO.File]::ReadAllText($origen).Replace("`r",""), (New-Object Text.UTF8Encoding($false)))
   & $adb push $f $destino 2>$null | Out-Null; Remove-Item $f
 }
-function IpTelefono { if ("$(& $adb shell ip -4 addr show wlan0)" -match 'inet (\d+\.\d+\.\d+\.\d+)') { $Matches[1] } }
+function IpTelefono { foreach ($i in 'eth0','wlan0') { if ("$(& $adb shell "ip -4 addr show $i 2>/dev/null")" -match 'inet (\d+\.\d+\.\d+\.\d+)') { return $Matches[1] } } }   # con cable, Android apaga el Wi-Fi
 function Puerto($ip, $p = 445) {
   $c = New-Object Net.Sockets.TcpClient
   try { return ($c.ConnectAsync($ip, $p).Wait(2000) -and $c.Connected) } catch { return $false } finally { $c.Close() }

@@ -33,12 +33,18 @@ esac
 ultima() { [ "$MODO" != borrar ] || echo "$(date '+%F %T') $*" > "$BASE/limpieza.ultima"; }
 no() {
   log "LIMPIEZA: no se borra nada: $*"; ultima "ERROR: $*"
-  [ "$MODO" != estado ] || { echo "En la nube: no se pudo consultar ($*)" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma"; }
+  [ "$MODO" != estado ] || { echo "En la nube: no se pudo consultar ($*)" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver"; }
   exit 1
 }
 [ "$MODO" = borrar ] && [ -e "$BASE/no-limpiar" ] && { ultima "desactivada"; exit 0; }
 
-libre() { set -- $(stat -f -c '%a %S' /data); echo $(($1 * $2)); }
+# Con disco externo configurado pero ausente no se consulta ni se borra nada.
+if [ -s "$BASE/disco.uuid" ] && [ ! -e /dev/pixel-disco.ok ]; then
+  [ "$MODO" != estado ] || { echo "En la nube: sin consultar, falta el disco externo" > "$BASE/nube.txt"; rm -f "$BASE/nube.firma" "$BASE/sin-ver"; }
+  ultima "en pausa: falta el disco externo"; exit 0
+fi
+
+libre() { set -- $(stat -f -c '%a %S' "$DST"); echo $(($1 * $2)); }
 if [ -n "$LIBRE_GB" ]; then hay=$((LIBRE_GB * GB)); else hay=$(libre); fi
 [ "$hay" -gt 0 ] 2>/dev/null || no "no se pudo leer el espacio libre"
 falta=$((META_GB * GB - hay))
@@ -82,8 +88,11 @@ if [ "$MODO" = estado ]; then
   AQUI="l.filepath like '$DST/%' and l.state = 0 and l.trash_timestamp is null"
   si=$(sql "select count(*) from local_media l where $AQUI and $NUBE") && [ -n "$si" ] || no "la consulta fallo; quiza Google Fotos cambio su formato"
   [ "$si" -le "$total" ] || si=$total
+  # Archivos que la app todavia no registro: con esto mover.sh sabe si tiene que despertarla
+  vistos=$(sql "select count(distinct l.filepath) from local_media l where $AQUI"); sinver=$((total - ${vistos:-$total})); [ $sinver -gt 0 ] || sinver=0
+  echo $sinver > "$BASE/sin-ver"
   {
-    if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"; else echo "En la nube: $si de $total, faltan $((total - si))"; fi
+    if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"; else echo "En la nube: $si de $total, faltan $((total - si))$([ $sinver = 0 ] || echo " ($sinver sin detectar)")"; fi
     LARGO="(l.size_bytes > $MAX_VIDEO or (l.mime_type like 'image/%' and l.size_bytes > $MAX_FOTO))"
     sql "select 'ATENCION: supera el limite de Google y no se va a respaldar: ' || l.filename from local_media l where $AQUI and not ($NUBE) and $LARGO limit 10"
     sql "select 'ATENCION: lleva mas de ' || ($TARDE / 3600) || ' horas sin subir: ' || l.filename from local_media l

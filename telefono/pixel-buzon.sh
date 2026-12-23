@@ -6,6 +6,8 @@
   sleep 10
   # si la bateria esta por encima de 70 %, la baja una vez; ACC la mantiene despues
   sh /data/adb/pixel-buzon/bajar-a-70.sh &
+  # disco externo, solo si esta configurado (disco.uuid)
+  [ -s /data/adb/pixel-buzon/disco.uuid ] && ( while true; do /data/adb/magisk/busybox sh /data/adb/pixel-buzon/disco.sh; sleep 5; done ) &
   while true; do
     /data/adb/magisk/busybox sh /data/adb/pixel-buzon/mover.sh
     sleep 10

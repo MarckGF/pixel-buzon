@@ -30,6 +30,7 @@ Dos cosas que hacen que un Pixel de 2016 **no** sirva:
 - Una PC con **Windows 10 u 11** y unos 6 GB libres.
 - Wi-Fi, con la PC y el teléfono en la **misma red**.
 - La cuenta de Google donde quieres guardar las fotos.
+- **Opcional, para después:** un hub USB-C con disco externo o red por cable. Ver [DOCK.md](DOCK.md). No conectes un cable de red al hub sin leerlo.
 - Estos archivos: en esta página de GitHub, botón verde **Code → Download ZIP**. Luego clic derecho sobre el ZIP → **Extraer todo**. **No lo ejecutes desde dentro del ZIP.**
 
 > El paso 8 crea un archivo `credenciales-….txt` con la clave de tu carpeta. **No lo compartas ni lo subas a Internet.**
@@ -178,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 
 1. En el Explorador de Windows escribe `\\192.168.x.x\buzon` (tu dirección). Usuario `pixel` y la clave del archivo de credenciales.
 2. Copia **una foto y un video**.
-3. Espera unos 2 minutos: desaparecen de la carpeta. Eso significa que pasaron a la cámara.
+3. Espera unos 2 minutos: desaparecen de la carpeta los dos juntos. Eso significa que pasaron a la cámara.
 4. Cuando hayan subido, ábrelos en [photos.google.com](https://photos.google.com), presiona la **ⓘ** y comprueba dos cosas: que la resolución sea la original y que **no ocupen espacio**.
 
 **Últimos dos detalles:**
@@ -196,11 +197,12 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 | Poner PIN, patrón o huella | Tras un reinicio, el buzón no arranca hasta que alguien lo desbloquee. |
 | Borrar fotos una a una en la app Google Fotos | **También las borra de la nube.** El espacio se libera solo (ver *Borrado automático*, abajo). Si quieres hacerlo a mano: foto de perfil → **Libera espacio en este dispositivo**. |
 | Volver a bloquear el bootloader | Con el arranque modificado, el teléfono puede no volver a encender. |
+| Conectar un hub con cable de red sin preparar el teléfono | Con un chip muy común, los archivos llegan **dañados sin ningún aviso**. Ver [DOCK.md](DOCK.md). |
 | Actualizar paquetes de Termux a mano | Si lo haces, repite después la sección 8, que corrige los permisos. |
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo**; `ESTADO.txt` te avisa.
 
-**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
 
 ### Borrado automático
 
@@ -236,8 +238,8 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | La sección 10 sale bien en el teléfono, pero la PC no llega a la carpeta | La PC y el teléfono deben estar en la misma red: nada de Wi-Fi de invitados, y apaga la VPN de la PC. |
 | "Falta la configuracion adicional de Magisk" | Haz los puntos 1 y 2 de la sección 7. |
 | Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
-| Un archivo no sale del buzón | Mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
-| Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
+| Un archivo no sale del buzón | El lote sale completo cuando pasa 1 minuto sin que llegue nada más, o a los 10 minutos si no para de llegar. Después, mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
+| Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si dice `sin detectar` y no se corrige en media hora, copia otra foto o abre Google Fotos. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
@@ -313,6 +315,7 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | `4-root.ps1` | Graba el arranque modificado. Pide escribir `GRABAR`. También activa el encendido al recibir corriente. Con `-SoloParchar` prepara la imagen y no graba. |
 | `5-instalar-buzon.ps1` | Instala ACC, Termux, Samba, sqlite y los scripts. Usa `instalar-en-telefono.sh`. |
 | `6-comprobar.ps1` | Nada. Crea y borra un archivo de prueba en la carpeta. Usa `comprobar-en-telefono.sh`. |
+| `7-dock-opcional.ps1` | Opcional, para hub y disco. Con `-Disco` **borra el disco externo** si no está preparado; pide escribir `FORMATEAR`. Ver [DOCK.md](DOCK.md). |
 
 ### Los comandos importantes, por si hay que hacerlo a mano
 
@@ -353,6 +356,8 @@ dumpsys deviceidle whitelist +com.google.android.apps.photos
 | Paso 4, preparar la imagen | Ejecutado, también desde cero con la descarga de Google. El resultado es **idéntico, byte a byte**, al arranque que usa hoy el teléfono. |
 | Paso 5 | Ejecutado completo, con reinicio, sobre un teléfono **ya instalado**. |
 | Lotes grandes | 62 archivos (47 fotos y 15 videos, el mayor de 2.7 GB) subieron completos con la pantalla apagada y sin abrir la app. **Sin probar:** un video de más de 4 GB. |
+| Detección de lotes en Google Fotos | La app se saltó 6 de 14 archivos que llegaron en dos grupos y los vio al llegar otra foto. Desde entonces el lote pasa junto: 11 archivos, todos detectados en menos de 20 segundos. **Sin ver todavía:** que el recordatorio automático recupere un archivo saltado. |
+| Hub, disco externo y red por cable | Ver [DOCK.md](DOCK.md). |
 | Borrado automático | Probado en el Pixel XL con archivos de prueba: borró solo los que estaban en la nube, y una imagen borrada así siguió en Google Fotos. **Aún no se ha visto** actuar por falta real de espacio. |
 | Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
 | Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |

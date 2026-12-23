@@ -1,6 +1,6 @@
 # Cómo funciona por dentro
 
-Para instalarlo, sigue el [README](README.md). Esto es para quien quiera entenderlo o modificarlo.
+Para instalarlo, sigue el [README](README.md). Para el hub, el disco y la red por cable, [DOCK.md](DOCK.md). Esto es para quien quiera entenderlo o modificarlo.
 
 ## 1. Cómo funciona
 
@@ -18,7 +18,12 @@ PC / dron / otros ──SMB 445──► iptables ──► smbd 4445 (usuario d
 3. No tiene huecos: Windows reserva el tamaño final desde el principio, así que una copia cortada parece completa.
 4. Si es MP4/MOV, sus bloques están enteros y tiene índice. Si es JPEG, tiene el final de la imagen principal.
 
-Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. Un archivo tarda hasta unos 90 s en salir.
+Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. El lote sale completo, hasta unos 90 s después de terminar de copiarse; si no paran de llegar archivos, empieza a salir a los 10 minutos.
+
+**Detección en Google Fotos:** la app puede saltarse archivos que llegan mientras trabaja. Vimos un lote de 14 que pasó en dos grupos: registró los 7 primeros y solo 1 de los otros 7. Los demás estaban bien en MediaStore, pero no aparecieron hasta que llegó otra foto, 18 minutos después. Causa probable, sin confirmar: se pierde el aviso de cambio. Por eso:
+1. El lote pasa junto y se escanea una sola vez.
+2. Unos 90 s después, `limpiar.sh estado` cuenta en `sin-ver` los archivos que la app no registró.
+3. Si hay alguno, `mover.sh` (función `despertar`) lo intenta hasta 6 veces, una cada 5 minutos aprox. Las impares ejecutan el trabajo de detección de la app (`MediaMonitorJobSchedulerService`) con `cmd jobscheduler run -f`. Las pares escriben en MediaStore la misma fecha que ya tenía una foto, lo que genera un aviso sin tocar el archivo. Queda anotado en `mover.log` como `Google Fotos no ha visto`.
 
 **Borrado automático:** cada hora, `mover.sh` llama a `limpiar.sh borrar`. En la base de Google Fotos (`gphotos0.db`), `dedup_key` es la huella SHA-1 del archivo en base64. El script copia la base, busca lo que consta en `remote_media` con la misma huella y tamaño, subida terminada, fuera de la papelera, con clave del servidor y sin nada en cola, y antes de borrar vuelve a calcular la huella del archivo real. La consulta se hace aunque sobre espacio, para notar a tiempo si Google cambia el formato; el resultado queda en `limpieza.ultima`. Sin la palabra `borrar` solo simula.
 
@@ -35,6 +40,8 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 | Arranque | `/data/adb/service.d/pixel-buzon.sh` (relanza el mover si muere) | `telefono\pixel-buzon.sh` |
 | Bucle principal | `/data/adb/pixel-buzon/mover.sh` (busybox de Magisk) | `telefono\mover.sh` |
 | Borrado automático | `/data/adb/pixel-buzon/limpiar.sh` | `telefono\limpiar.sh` |
+| Disco externo (opcional) | `/data/adb/pixel-buzon/disco.sh`; UUID en `disco.uuid` | `telefono\disco.sh` |
+| Red por cable (opcional) | `/data/adb/post-fs-data.d/pixel-red.sh`; registro en `red-usb.log` | `telefono\pixel-red.sh` |
 | Bajada de batería | `/data/adb/pixel-buzon/bajar-a-70.sh` | `telefono\bajar-a-70.sh` |
 | Samba | `/data/data/com.termux/files/usr/etc/samba/smb.conf` y `users.map` | `telefono\smb.conf` (`@TERMUXUSER@` y `@SUBRED@` se rellenan al instalar) |
 | Registro | `/data/adb/pixel-buzon/mover.log` (rota a 1 MB) | |
@@ -54,6 +61,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 | `valid users = (usuario de Termux) root` | Samba sin root ve a su propio usuario como `root`. |
 | Termux en la lista blanca de `deviceidle` | Sin eso Android descarta sus paquetes de red. |
 | `discharge_polarity=+` en ACC | Sin eso, ACC espera a que se desconecte el cable y nunca limita nada. |
+| Buzón aparte, sin compartir la cámara | La app vería archivos a medio copiar. |
 | Sin PIN | Con cifrado por archivo, nada arranca hasta desbloquear. |
 
 ## 3. Tropiezos conocidos
@@ -65,6 +73,9 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 - Los comandos root se mandan por la tubería a `adb shell su`; las comillas con `su -c` se rompen.
 - **Instalar o actualizar paquetes de Termux como root deja mal las etiquetas SELinux** y Samba no arranca. El paso 5 lo corrige.
 - `pragma quick_check` completo sobre la base de Google Fotos puede fallar por su índice de búsqueda (FTS), sin que haya daño: se comprueban solo las tablas que se usan.
+- Repetir `MEDIA_SCANNER_SCAN_FILE` sobre un archivo que no cambió no despierta a Google Fotos: no se genera ningún aviso.
+- Escribir en MediaStore a veces hace que Google Fotos repita su trabajo `UriTriggeredBackupJob` unas 5 veces por segundo. Siempre se detuvo solo, en 70 s como máximo. Por eso es la segunda opción.
+- Al borrar por `/data/media`, el espacio puede no aparecer libre hasta reiniciar o vaciar la caché (`echo 2 > /proc/sys/vm/drop_caches`).
 - Al reconectar el cable, el kernel vuelve a poner `charging_enabled` en 1: hay que repetirlo.
 - Para ver si Android frena la subida: `dumpsys jobscheduler`, buscar `WITHIN_QUOTA` en los trabajos de Google Fotos.
 - `acc -t` se queda esperando si la batería está "Full".
@@ -79,3 +90,4 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 5. El teléfono todavía se puede llenar: con archivos que Google no respalda, si llegan más rápido de lo que suben o si Google Fotos cambia el formato de su base. El borrado automático de Android está activado, sin plazo definido (90 días de fábrica, sin verificar).
 6. Un JPEG al que solo le falte la vista previa final se da por bueno; la foto principal está entera.
 7. El cifrado SMB puede reducir la velocidad: medimos 49 MB/s sin cifrar y 22 MB/s cifrado y recién reiniciado.
+8. Google Fotos 8.4.0 pide como mínimo Android 10, justo el de este teléfono. Si Google sube ese mínimo, la app dejará de actualizarse y algún día podría dejar de funcionar. Conviene guardar una copia de su instalador.
