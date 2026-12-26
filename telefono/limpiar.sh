@@ -14,6 +14,7 @@ ESPERA=${ESPERA:-3600}      # segundos minimos desde que el archivo llego a la c
 LIBRE_GB=${LIBRE_GB:-}      # solo para simular con otro espacio libre
 MODO=${1:-simular}
 TARDE=${TARDE:-21600}       # segundos sin subir para avisar en ESTADO.txt
+PACIENCIA=${PACIENCIA:-3600}   # segundos con archivos sin detectar antes de darlos por atrasados
 MAX_FOTO=${MAX_FOTO:-200000000}; MAX_VIDEO=${MAX_VIDEO:-10000000000}   # limites de Google, en bytes
 LOG=$BASE/mover.log
 P=/data/data/com.termux/files/usr
@@ -57,8 +58,8 @@ db=$(ls -t $GP/gphotos[0-9]*.db 2>/dev/null | head -n 1)
 [ -n "$db" ] || no "no encuentro la base de Google Fotos"
 firma() { stat -c '%s %Y' "$db" "$db-wal" 2>/dev/null; }
 if [ "$MODO" = estado ]; then   # si nada cambio desde la ultima vez y no falta nada, no hace falta copiar la base
-  total=$(find "$DST" -maxdepth 1 -type f ! -name '.*' | wc -l)
-  f="$total $(firma)"
+  # cuales son y desde cuando, no solo cuantos: uno borrado y otro nuevo dan la misma cantidad
+  f="$(find "$DST" -maxdepth 1 -type f ! -name '.*' -exec stat -c '%Z|%n' {} + | sort | sha1sum | cut -c1-40) $(firma)"
   grep -qE ' faltan | revisando ' "$BASE/nube.txt" 2>/dev/null || [ "$f" != "$(cat "$BASE/nube.firma" 2>/dev/null)" ] || exit 0
 fi
 i=0; bien=
@@ -86,17 +87,35 @@ NUBE="exists (select 1 from remote_media r join media_key_proxy k on k.local_id 
   and (b.state is null or b.state = 1))
   and not exists (select 1 from backup_queue q where q.dedup_key = l.dedup_key)"
 if [ "$MODO" = estado ]; then
-  AQUI="l.filepath like '$DST/%' and l.state = 0 and l.trash_timestamp is null"
-  si=$(sql "select count(*) from local_media l where $AQUI and $NUBE") && [ -n "$si" ] || no "la consulta fallo; quiza Google Fotos cambio su formato"
-  [ "$si" -le "$total" ] || si=$total
-  # Archivos que la app todavia no registro: con esto mover.sh sabe si tiene que despertarla
-  vistos=$(sql "select count(distinct l.filepath) from local_media l where $AQUI"); sinver=$((total - ${vistos:-$total})); [ $sinver -gt 0 ] || sinver=0
-  echo $sinver > "$BASE/sin-ver"
+  # Se parte de los archivos que hay de verdad: la app puede conservar filas de archivos ya borrados, y contarlas
+  # taparia a uno que todavia no ha visto. Cada fila: 1 en la nube, 2 huella provisional, 0 falta|motivo|ruta.
   # Tras un reinicio con disco externo la app vuelve a registrar todo con una huella provisional (fake:...) y tarda en
   # calcular la real. Mientras tanto no se sabe si estan en la nube: no es lo mismo que faltar.
-  rev=$(sql "select count(distinct l.filepath) from local_media l where $AQUI and l.dedup_key like 'fake:%' and not ($NUBE)"); rev=${rev:-0}
-  echo $rev > "$BASE/revisando"   # mover.sh mira si avanza
-  falta=$((total - si - rev)); [ $falta -ge 0 ] || falta=0
+  LARGO="(l.size_bytes > $MAX_VIDEO or (l.mime_type like 'image/%' and l.size_bytes > $MAX_FOTO))"
+  sql "select (case when $NUBE then 1 when l.dedup_key like 'fake:%' then 2 else 0 end) || '|' ||
+    (case when $LARGO then 'L' when l.added_timestamp < (strftime('%s','now') - $TARDE) * 1000 then 'T' else '-' end) || '|' || l.filepath
+    from local_media l where l.filepath like '$DST/%' and l.state = 0 and l.trash_timestamp is null" > "$TMPD/filas" ||
+    no "la consulta fallo; quiza Google Fotos cambio su formato"
+  find "$DST" -maxdepth 1 -type f ! -name '.*' -exec stat -c '%Z|%n' {} + > "$TMPD/fechas" || no "no se pudieron leer las fechas de los archivos"
+  # Lo que la app no detecta solo se da por atrasado si lleva una hora asi: tras un reinicio todo falta unos minutos.
+  read -r h _ < /proc/uptime; h=${h%.*}; d=$(cat "$BASE/sin-ver.desde" 2>/dev/null); viejo=0
+  [ -n "$d" ] && [ "$d" -le "$h" ] && [ $((h - d)) -ge "$PACIENCIA" ] && viejo=$(($(date +%s) - TARDE))
+  awk -v viejo="$viejo" -v horas=$((TARDE / 3600)) -v r="$TMPD/cuenta" '
+    function nombre(p) { sub(/.*\//, "", p); return p }
+    FILENAME == ARGV[1] { i = index($0, "|"); fecha[substr($0, i + 1)] = substr($0, 1, i - 1); next }
+    { p = substr($0, 5); if (!(p in fecha)) next; e = substr($0, 1, 1); m = substr($0, 3, 1)
+      if (!(p in est) || e == 1 || (e == 2 && est[p] == 0)) { est[p] = e; mot[p] = m } }
+    END { for (p in fecha) { total++
+        if (!(p in est)) { sinver++; if (fecha[p] + 0 < viejo + 0 && n++ < 10) print "ATENCION: lleva mas de " horas " horas sin subir (Google Fotos no lo detecta): " nombre(p); continue }
+        if (est[p] == 1) { si++; continue }
+        if (est[p] == 2) rev++
+        if (mot[p] == "L" && a++ < 10) print "ATENCION: supera el limite de Google y no se va a respaldar: " nombre(p)
+        if (mot[p] == "T" && b++ < 10) print "ATENCION: lleva mas de " horas " horas sin subir: " nombre(p) }
+      print total + 0, si + 0, rev + 0, sinver + 0 > r }' "$TMPD/fechas" "$TMPD/filas" > "$TMPD/atencion" && set -- $(cat "$TMPD/cuenta") && [ $# -eq 4 ] ||
+    no "no se pudo contar lo que esta en la nube"
+  total=$1; si=$2; rev=$3; sinver=$4; falta=$((total - si - rev))
+  echo $sinver > "$BASE/sin-ver"; echo $rev > "$BASE/revisando"   # con esto mover.sh sabe si tiene que despertar a la app
+  if [ $sinver = 0 ]; then rm -f "$BASE/sin-ver.desde"; elif [ -z "$d" ] || [ "$d" -gt "$h" ]; then echo $h > "$BASE/sin-ver.desde"; fi
   {
     if [ "$si" -eq "$total" ]; then echo "En la nube: $si de $total, todo respaldado"
     else
@@ -105,10 +124,7 @@ if [ "$MODO" = estado ]; then
       [ "$rev" = 0 ] || m="$m; Google Fotos esta revisando $rev (normal tras un reinicio)"
       echo "$m"
     fi
-    LARGO="(l.size_bytes > $MAX_VIDEO or (l.mime_type like 'image/%' and l.size_bytes > $MAX_FOTO))"
-    sql "select 'ATENCION: supera el limite de Google y no se va a respaldar: ' || l.filename from local_media l where $AQUI and not ($NUBE) and $LARGO limit 10"
-    sql "select 'ATENCION: lleva mas de ' || ($TARDE / 3600) || ' horas sin subir: ' || l.filename from local_media l
-      where $AQUI and not ($NUBE) and not $LARGO and l.added_timestamp < (strftime('%s','now') - $TARDE) * 1000 order by l.added_timestamp limit 10"
+    cat "$TMPD/atencion"
   } > "$BASE/nube.tmp" && mv -f "$BASE/nube.tmp" "$BASE/nube.txt" && echo "$f" > "$BASE/nube.firma"
   exit 0
 fi

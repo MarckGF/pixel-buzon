@@ -50,20 +50,39 @@ has_holes() {
   [ $(($1 * 512)) -lt "$2" ]
 }
 
-# MP4/MOV: recorre los bloques de primer nivel. Falla si alguno pasa del final o si falta el indice (moov).
-video_ok() {
+# MP4/MOV y HEIC/AVIF: recorre los bloques de primer nivel. Falla si alguno pasa del final o si falta el indice
+# (moov en los videos, meta en las fotos).
+cajas_ok() {   # archivo, indice en hexadecimal
   size=$(stat -c %s "$1"); off=0; moov=; i=0
   while [ $((off + 8)) -le "$size" ] && [ $i -lt 500 ]; do
     i=$((i + 1))
     h=$(dd if="$1" bs=1 skip=$off count=16 2>/dev/null | od -An -v -tx1 | tr -d ' \n')
     len=$((0x$(echo "$h" | cut -c1-8))); type=$(echo "$h" | cut -c9-16)
-    [ "$type" = 6d6f6f76 ] && moov=1
+    [ "$type" = "$2" ] && moov=1
     [ $len -eq 0 ] && { off=$size; break; }
     [ $len -eq 1 ] && len=$((0x$(echo "$h" | cut -c17-32)))
     [ $len -ge 8 ] || break
     off=$((off + len))
   done
   [ -n "$moov" ] && [ $off -le "$size" ]
+}
+video_ok() { cajas_ok "$1" 6d6f6f76; }
+heic_ok() {
+  [ "$(dd if="$1" bs=1 skip=4 count=4 2>/dev/null)" = ftyp ] || return 0   # otro formato con esa extension: no se juzga
+  cajas_ok "$1" 6d657461
+}
+
+# PNG: tiene que estar el bloque final (IEND). Algunos programas anaden datos despues.
+png_ok() {
+  [ "$(od -An -v -tx1 -N4 "$1" | tr -d ' \n')" = 89504e47 ] || return 0
+  tail -c 65536 "$1" | grep -qa IEND || grep -qa IEND "$1"
+}
+
+# WebP y AVI: la cabecera dice cuanto mide el primer bloque.
+riff_ok() {
+  [ "$(dd if="$1" bs=1 count=4 2>/dev/null)" = RIFF ] || return 0
+  h=$(od -An -v -tx1 -j4 -N4 "$1" | tr -d ' \n')
+  [ $((0x$(echo "$h" | sed 's/\(..\)\(..\)\(..\)\(..\)/\4\3\2\1/') + 8)) -le "$(stat -c %s "$1")" ]
 }
 
 # JPEG: salta las cabeceras (la miniatura tiene su propio final) y busca el final de la imagen principal.
@@ -156,6 +175,23 @@ hold() {
   echo "$changed|$1" >> "$WARNED"; log "INCOMPLETO ($2), se queda en el buzon: $1"
 }
 
+# Olvida las copias incompletas que ya se borraron o se repitieron, y cuenta las que siguen en el buzon.
+incompletos() {
+  : > "$BASE/avisados.tmp"
+  while IFS= read -r l; do
+    [ "$(stat -c %Z "$SRC/${l#*|}" 2>/dev/null)" = "${l%%|*}" ] && echo "$l" >> "$BASE/avisados.tmp"
+  done < "$WARNED"
+  mv -f "$BASE/avisados.tmp" "$WARNED"; wc -l < "$WARNED" > "$BASE/incompletos"
+}
+
+# Lo que se queda en el buzon porque no es foto ni video admitido, contado por extension: "3 .srt, 1 .webm".
+sin_admitir() {
+  find "$BUZ" -type f ! -path '*/.*' ! -name ESTADO.txt ! -path "*$NL*" | while IFS= read -r f; do
+    f=${f##*/}; es_medio "$f" && continue
+    case "$f" in *.*) echo ".$ext" ;; *) echo "sin extension" ;; esac
+  done | sort | uniq -c | sort -rn | head -n 8 | awk '{ n = $1; sub(/^ *[0-9]+ /, ""); printf "%s%s %s", (NR > 1 ? ", " : ""), n, $0 }'
+}
+
 # Con la carga cortada (limite de bateria) Android cree que no hay cargador y limita las tareas en segundo plano:
 # Google Fotos deja de subir a mitad de un lote. Aqui se sube ese limite.
 # Android solo lee el ajuste cuando cambia, no al arrancar: por eso al inicio se borra y se vuelve a poner.
@@ -175,7 +211,7 @@ status() {
   despertar; destrabar
   b=/sys/class/power_supply/battery; cap=$(cat /sys/class/power_supply/bms/capacity); t=$(($(cat $b/temp) / 10))
   set -- $(stat -f -c '%a %S' "$VER"); free=$(($1 * $2 / 1073741824))
-  BUZ=$SRC; con_disco && ! disco_ok && BUZ=$INTERNO
+  BUZ=$SRC; if con_disco && ! disco_ok; then BUZ=$INTERNO; else incompletos; fi
   pend=$(find "$BUZ" -type f ! -path '*/.*' ! -name ESTADO.txt | wc -l)
   {
     echo "Buzon Pixel - $(date '+%F %T')"
@@ -183,6 +219,8 @@ status() {
     echo "Espacio libre: $free GB"
     if con_disco; then disco_ok && echo "Disco externo: funcionando" || echo "ATENCION: falta el disco externo; lo que llegue espera en el telefono sin respaldarse"; fi
     echo "Archivos en el buzon: $pend"
+    otros=$(sin_admitir); [ -z "$otros" ] || echo "No se respaldan, no son fotos ni videos admitidos: $otros"
+    [ "$BUZ" != "$SRC" ] || head -n 10 "$WARNED" | sed 's/^[^|]*|/ATENCION: copia incompleta o danada, no se respaldo; copiala otra vez: /'
     cat "$BASE/nube.txt" 2>/dev/null
     [ "$t" -lt 45 ] || echo "ATENCION: temperatura alta"
     [ "$cap" -gt 20 ] || echo "ATENCION: bateria baja, revisar el cable"
@@ -224,6 +262,9 @@ pass() {
     case "$ext" in
       mp4|mov|m4v|3gp) video_ok "$f" || { hold "$rel" "video truncado"; continue; } ;;
       jpg|jpeg) jpeg_ok "$f" || { hold "$rel" "foto truncada"; continue; } ;;
+      heic|heif|avif) heic_ok "$f" || { hold "$rel" "foto truncada"; continue; } ;;
+      png) png_ok "$f" || { hold "$rel" "foto truncada"; continue; } ;;
+      webp|avi) riff_ok "$f" || { hold "$rel" "archivo truncado"; continue; } ;;
     esac
     name=$(basename "$f" | tr '#%?' '___')
     stem=${name%.*}; suf=${name##*.}; dest="$DST/$name"; n=1
@@ -244,8 +285,8 @@ n=0; pronto=
 while true; do
   rm -f "$BASE/lote.tmp"
   pidof smbd >/dev/null || start_smbd
-  iptables -t nat -C PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445 2>/dev/null ||
-    iptables -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
+  iptables -w -t nat -C PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445 2>/dev/null ||
+    iptables -w -t nat -A PREROUTING -p tcp --dport 445 -j REDIRECT --to-ports 4445
   if con_disco; then
     SRC=$DISCO/Buzon; DST=$DISCO/Camera
     if disco_ok; then e=1; traer; pass; else e=0; fi

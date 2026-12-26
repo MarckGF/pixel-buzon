@@ -202,7 +202,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo**; `ESTADO.txt` te avisa.
 
-**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Si dice `Google Fotos esta revisando`, espera: es normal tras un reinicio con disco externo, y con 121 archivos tardó unos 15 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado` y no haya ninguna línea `ATENCION`: una `copia incompleta` se queda en el buzón y no cuenta como respaldada. También dice qué archivos no se respaldan por su tipo. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Si dice `Google Fotos esta revisando`, espera: es normal tras un reinicio con disco externo, y con 121 archivos tardó unos 15 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
 
 ### Borrado automático
 
@@ -238,7 +238,7 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | La sección 10 sale bien en el teléfono, pero la PC no llega a la carpeta | La PC y el teléfono deben estar en la misma red: nada de Wi-Fi de invitados, y apaga la VPN de la PC. |
 | "Falta la configuracion adicional de Magisk" | Haz los puntos 1 y 2 de la sección 7. |
 | Windows rechaza la clave | Panel de control → Administrador de credenciales → borra la de esa IP y vuelve a entrar. |
-| Un archivo no sale del buzón | El lote sale completo cuando pasa 1 minuto sin que llegue nada más, o a los 10 minutos si no para de llegar. Después, mira `ESTADO.txt`. Si dice `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
+| Un archivo no sale del buzón | El lote sale completo cuando pasa 1 minuto sin que llegue nada más, o a los 10 minutos si no para de llegar. Después, mira `ESTADO.txt`. Si dice `copia incompleta` o `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Si dice `No se respaldan`, es un tipo de archivo que el buzón no admite. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
 | Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si dice `sin detectar` y no se corrige en media hora, copia otra foto o abre Google Fotos. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |

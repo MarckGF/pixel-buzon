@@ -16,9 +16,9 @@ PC / dron / otros ──SMB 445──► iptables ──► smbd 4445 (usuario d
 1. Es foto o video. `.SRT`, `.LRF` y demás se quedan en `Buzon`.
 2. Lleva 60 s sin cambios (`ctime`) y ningún proceso de Termux lo tiene abierto.
 3. No tiene huecos: Windows reserva el tamaño final desde el principio, así que una copia cortada parece completa.
-4. Si es MP4/MOV, sus bloques están enteros y tiene índice. Si es JPEG, tiene el final de la imagen principal.
+4. Está entero, según su formato: MP4/MOV y HEIC/AVIF, bloques completos e índice; JPEG y PNG, el final de la imagen; WebP y AVI, el tamaño que dice su cabecera. Los demás (RAW, MKV, GIF, MTS) solo pasan por los puntos 2 y 3.
 
-Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. El lote sale completo, hasta unos 90 s después de terminar de copiarse; si no paran de llegar archivos, empieza a salir a los 10 minutos.
+Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. `ESTADO.txt` lo muestra mientras siga ahí, y también cuenta por extensión lo que no se respalda por su tipo. Los nombres repetidos reciben `-1`, `-2`. Las subcarpetas se aplanan. El lote sale completo, hasta unos 90 s después de terminar de copiarse; si no paran de llegar archivos, empieza a salir a los 10 minutos.
 
 **Detección en Google Fotos:** la app puede saltarse archivos que llegan mientras trabaja. Vimos un lote de 14 que pasó en dos grupos: registró los 7 primeros y solo 1 de los otros 7. Los demás estaban bien en MediaStore, pero no aparecieron hasta que llegó otra foto, 18 minutos después. Causa probable, sin confirmar: se pierde el aviso de cambio. Por eso:
 1. El lote pasa junto y se escanea una sola vez.
@@ -29,7 +29,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. Los nombres rep
 
 **Subida en segundo plano:** con la carga cortada, Android cree que no hay cargador y limita las tareas de las apps en segundo plano (20 cada 10 minutos, y unos 10 minutos seguidos de trabajo). Google Fotos se detenía a mitad de un lote. `mover.sh` (función `cuota`) amplía esos límites con `job_scheduler_quota_controller_constants`. Android solo lee el ajuste cuando cambia, no al arrancar, y Google puede sobrescribirlo: por eso se pone en cada inicio y se revisa cada 5 minutos; la última corrección queda en `cuota.ultima`. Afecta a todas las apps. Google Fotos está además en la lista blanca de `deviceidle`.
 
-**Estado de la nube:** `limpiar.sh estado` cuenta cuántos archivos de la cámara constan en la nube y avisa en `ESTADO.txt` de los que llevan más de 6 horas sin subir o superan los límites de Google.
+**Estado de la nube:** `limpiar.sh estado` parte de los archivos que hay de verdad en la cámara, mira cuáles constan en la nube y avisa en `ESTADO.txt` de los que llevan más de 6 horas sin subir, aunque la app no los haya detectado, o superan los límites de Google. No se cuentan las filas de la app: puede conservar las de archivos ya borrados y taparían a uno sin respaldar.
 
 **Tras reiniciar con disco externo**, Google Fotos puede registrar otra vez todos los archivos. Les pone una huella provisional (`fake:…` en `dedup_key`) hasta que calcula la real; con 121 archivos tardó unos 15 minutos y no volvió a subir ninguno. Mientras tanto no se sabe si están en la nube: `ESTADO.txt` dice `Google Fotos esta revisando` y el borrado automático no los toca. Causa probable, sin confirmar: Android revisa la cámara antes de que monte el disco y la ve vacía. Si el disco se desconecta durante esa revisión, la app puede quedarse a medias: cuando la cuenta no cambia en 45 minutos, `mover.sh` (función `destrabar`) cierra su proceso en segundo plano y le pide seguir, hasta 3 veces. También puede dejar en blanco el tamaño de algunos archivos; en ese caso basta la huella para darlos por respaldados.
 
