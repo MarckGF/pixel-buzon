@@ -13,7 +13,8 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 7. **Privacidad:** no pidas, muestres ni publiques `credenciales-*.txt`, contraseñas ni el número de serie. No los incluyas en commits ni en issues.
 8. **El dock es opcional** (`DOCK.md`) y va después de terminar el README. `7-dock-opcional.ps1 -Disco` puede **borrar el disco externo**: lo ejecuta la persona, después de confirmar el modelo y el tamaño. No formatees discos con comandos sueltos: `sda` a `sdf` son la memoria interna del teléfono. No sugieras conectar un cable de red al hub sin `pixel-red.sh`.
 9. **El panel es opcional** (`PANEL.md`) y va después de terminar el README. No propongas desactivar el Control inteligente de aplicaciones ni el antivirus para que funcione, no muestres `panel\pc\clave.txt` y no abras `PanelPixel.exe` como administrador.
-10. **No des nada por hecho.** El final correcto es `6-comprobar.ps1` con `Todo correcto.` más la prueba real de la sección 10 (foto y video en la nube que no ocupan espacio). Hasta entonces, que no borre ningún original.
+10. **Los avisos por Telegram son opcionales** (`AVISOS.md`). La clave del bot la pega la persona en su propia ventana: no se la pidas, no leas `telegram.conf` y, si la escribe en el chat, dile que la cambie con `/revoke` en @BotFather.
+11. **No des nada por hecho.** El final correcto es `6-comprobar.ps1` con `Todo correcto.` más la prueba real de la sección 10 (foto y video en la nube que no ocupan espacio). Hasta entonces, que no borre ningún original.
 
 ## Qué hace la persona y qué puedes hacer tú
 
@@ -24,6 +25,7 @@ Ayudas a una persona, quizá sin experiencia, a convertir un Google Pixel o Pixe
 | `5-instalar-buzon.ps1` | Tú o la persona, con su permiso: reinicia el teléfono. Se puede repetir. |
 | `7-dock-opcional.ps1` | Con `-Red`, tú o la persona. Con `-Disco`, la persona. |
 | `8-panel-opcional.ps1` | Tú o la persona, en una ventana normal. Ella acepta el permiso de administrador que pide Windows. |
+| `9-avisos-opcional.ps1` | La persona, en su propia ventana: pide la clave del bot. |
 | Configuración, cuenta de Google, Magisk y Google Fotos (secciones 3, 5, 7 y 9) | La persona, en el teléfono. |
 
 ## Para diagnosticar

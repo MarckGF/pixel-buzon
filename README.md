@@ -32,6 +32,7 @@ Dos cosas que hacen que un Pixel de 2016 **no** sirva:
 - La cuenta de Google donde quieres guardar las fotos.
 - **Opcional, para después:** un hub USB-C con disco externo o red por cable. Ver [DOCK.md](DOCK.md). No conectes un cable de red al hub sin leerlo.
 - **Opcional, para después:** ver en la pantalla del Pixel los recursos de tu PC. Ver [PANEL.md](PANEL.md).
+- **Opcional, para después:** que el Pixel te avise por Telegram si algo falla. Ver [AVISOS.md](AVISOS.md).
 - Estos archivos: en esta página de GitHub, botón verde **Code → Download ZIP**. Luego clic derecho sobre el ZIP → **Extraer todo**. **No lo ejecutes desde dentro del ZIP.**
 
 > El paso 8 crea un archivo `credenciales-….txt` con la clave de tu carpeta. **No lo compartas ni lo subas a Internet.**
@@ -318,6 +319,7 @@ Para quitar el controlador: `pnputil /enum-drivers`, busca `android_winusb.inf`,
 | `6-comprobar.ps1` | Nada. Crea y borra un archivo de prueba en la carpeta. Usa `comprobar-en-telefono.sh`. |
 | `7-dock-opcional.ps1` | Opcional, para hub y disco. Con `-Disco` **borra el disco externo** si no está preparado; pide escribir `FORMATEAR`. Ver [DOCK.md](DOCK.md). |
 | `8-panel-opcional.ps1` | Opcional. Muestra en el Pixel los recursos de la PC. Compila un programa, crea una regla del firewall y una tarea en Windows, e instala una app en el teléfono. Ver [PANEL.md](PANEL.md). |
+| `9-avisos-opcional.ps1` | Opcional. Avisos por Telegram. Pide la clave de tu bot y la guarda solo en el teléfono. Ver [AVISOS.md](AVISOS.md). |
 
 ### Los comandos importantes, por si hay que hacerlo a mano
 
@@ -361,6 +363,7 @@ dumpsys deviceidle whitelist +com.google.android.apps.photos
 | Detección de lotes en Google Fotos | La app se saltó 6 de 14 archivos que llegaron en dos grupos y los vio al llegar otra foto. Desde entonces el lote pasa junto: 11 archivos, todos detectados en menos de 20 segundos. **Sin ver todavía:** que el recordatorio automático recupere un archivo saltado. |
 | Hub, disco externo y red por cable | Ver [DOCK.md](DOCK.md). |
 | Panel con los recursos de la PC | Ver [PANEL.md](PANEL.md). |
+| Avisos por Telegram | Ver [AVISOS.md](AVISOS.md). |
 | Borrado automático | Probado en el Pixel XL con archivos de prueba: borró solo los que estaban en la nube, y una imagen borrada así siguió en Google Fotos. **Aún no se ha visto** actuar por falta real de espacio. |
 | Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
 | Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |

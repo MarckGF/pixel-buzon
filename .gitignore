@@ -12,3 +12,5 @@ panel/pc/*
 !panel/pc/panel.html
 *.jks
 !panel/app/panel.apk
+telegram.conf
+servidor.ip
