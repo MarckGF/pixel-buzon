@@ -381,7 +381,7 @@ static class Audio
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IColeccion { void GetCount(out int n); void Item(int i, out IEquipo e); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IEquipo { void Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+    interface IEquipo { void Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); void _2(int m, out IntPtr p); void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id); }
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IVolumen
     {
@@ -409,12 +409,13 @@ static class Audio
     }
 
     // Todos los microfonos activos: si un programa usa otro que no sea el predeterminado, tambien queda en silencio.
-    static List<IVolumen> Micros()
+    class Micro { public string Id; public IVolumen V; }
+    static List<Micro> Micros()
     {
-        var r = new List<IVolumen>(); IColeccion c; int n;
+        var r = new List<Micro>(); IColeccion c; int n;
         if (((IEnumerador)new Enumerador()).EnumAudioEndpoints(1, 1, out c) != 0) return r;
         c.GetCount(out n);
-        for (int i = 0; i < n; i++) { IEquipo e; c.Item(i, out e); r.Add(Abrir(e)); }
+        for (int i = 0; i < n; i++) { IEquipo e; string id; c.Item(i, out e); e.GetId(out id); r.Add(new Micro { Id = id, V = Abrir(e) }); }
         return r;
     }
 
@@ -426,7 +427,7 @@ static class Audio
             var s = Salida();
             if (s != null) { float f; s.GetMasterVolumeLevelScalar(out f); vol = (int)Math.Round(f * 100); s.GetMute(out mudo); }
             var ms = Micros();
-            if (ms.Count > 0) micro = ms.All(m => { bool b; m.GetMute(out b); return b; });
+            if (ms.Count > 0) micro = ms.All(m => { bool b; m.V.GetMute(out b); return b; });
         }
         catch (COMException) { }
     }
@@ -438,7 +439,37 @@ static class Audio
         if (v > 0) s.SetMute(false, IntPtr.Zero);
     }
     public static void PonerMudo(bool m) { var s = Salida(); if (s != null) s.SetMute(m, IntPtr.Zero); }
-    public static void PonerMicro(bool m) { foreach (var x in Micros()) x.SetMute(m, IntPtr.Zero); }
+
+    // Los audifonos Bluetooth ponen su volumen en 0 al silenciarlos, y a veces no vuelve al que tenia: se guarda y se repone.
+    static readonly Dictionary<string, float> volMicro = new Dictionary<string, float>();
+    public static void PonerMicro(bool m)
+    {
+        lock (volMicro)
+        {
+            var ms = Micros();
+            foreach (var x in ms)
+            {
+                bool mudo; float v;
+                x.V.GetMute(out mudo); x.V.GetMasterVolumeLevelScalar(out v);
+                // Un volumen casi en 0 con otro ya guardado es el fallo, no lo que eligio la persona: se conserva el guardado.
+                if (m && !mudo && v > 0 && (v > 0.1f || !volMicro.ContainsKey(x.Id))) volMicro[x.Id] = v;
+                x.V.SetMute(m, IntPtr.Zero);
+            }
+            if (m) return;
+            for (int n = 0; n < 3; n++)   // el cambio de los audifonos puede llegar un momento despues
+            {
+                Thread.Sleep(150);
+                foreach (var x in ms)
+                {
+                    float antes, v;
+                    if (!volMicro.TryGetValue(x.Id, out antes)) continue;
+                    x.V.GetMasterVolumeLevelScalar(out v);
+                    if (Math.Abs(v - antes) > 0.04f) x.V.SetMasterVolumeLevelScalar(antes, IntPtr.Zero);
+                }
+            }
+            volMicro.Clear();
+        }
+    }
 }
 
 class App { public string Id, Nombre; }

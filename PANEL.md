@@ -39,7 +39,7 @@ Después, **reserva en tu router la IP de la PC y la del teléfono**. Si alguna 
 |---|---|
 | Cambiar el volumen | Toca o desliza la línea, o usa `−` y `+` |
 | Silenciar el sonido | Toca el número del volumen |
-| Silenciar el micrófono | Su botón. Silencia **todos** los micrófonos de la PC |
+| Silenciar el micrófono | Su botón. Silencia **todos** los micrófonos de la PC y, al activarlos, repone el volumen que tenían |
 | Abrir un programa | Toca su botón |
 | Cambiar un programa | Mantén presionado el botón y elige otro |
 | Cerrar el panel | Clic derecho en su icono, junto al reloj de Windows → **Salir del panel** |
@@ -67,6 +67,7 @@ El diseño está en `panel\pc\panel.html` y se cambia sin compilar nada: basta c
 | Solo falta una cifra | Actívala en Afterburner → configuración → **Monitoreo**. Algunas PC no la ofrecen |
 | Los datos son de otra gráfica | El panel usa la que Afterburner llama `GPU1` |
 | La memoria de video no muestra el total | Solo se conoce con gráficas NVIDIA |
+| No te escuchan después de silenciar | Con audífonos Bluetooth, silenciar pone su volumen en 0 y a veces no volvía. Está corregido: si instalaste una versión anterior del panel, actualiza el proyecto, cierra el panel, borra `panel\pc\PanelPixel.exe` y repite el paso 8. Si pasa de todos modos, revisa el volumen del micrófono en Configuración → Sistema → Sonido |
 | "El programa no abre" | Mira `panel\pc\panel.log`. Si tienes activo el **Control inteligente de aplicaciones** de Windows 11, puede bloquearlo porque no está firmado. **No recomendamos desactivarlo por esto:** es una protección de toda la PC, y según la versión de Windows quizá no se pueda volver a activar. En ese caso, quédate sin el panel |
 | "El telefono no llega a esta PC" | Misma red, sin Wi-Fi de invitados ni VPN. Si tu antivirus tiene firewall propio, permite `PanelPixel.exe` en la red local |
 | "La red no esta como privada" | Configuración → Red e Internet → propiedades de tu red → **Red privada**. Solo en la red de tu casa |
