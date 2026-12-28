@@ -5,3 +5,10 @@ herramientas/
 *.img
 *.apk
 *.zip
+# Panel: cada PC crea los suyos
+panel/pc/*
+!panel/pc/PanelPixel.cs
+!panel/pc/compilar.ps1
+!panel/pc/panel.html
+*.jks
+!panel/app/panel.apk

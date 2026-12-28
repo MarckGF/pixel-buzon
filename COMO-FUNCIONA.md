@@ -1,6 +1,6 @@
 # Cómo funciona por dentro
 
-Para instalarlo, sigue el [README](README.md). Para el hub, el disco y la red por cable, [DOCK.md](DOCK.md). Esto es para quien quiera entenderlo o modificarlo.
+Para instalarlo, sigue el [README](README.md). Para el hub, el disco y la red por cable, [DOCK.md](DOCK.md). Para ver los recursos de la PC en el Pixel, [PANEL.md](PANEL.md). Esto es para quien quiera entenderlo o modificarlo.
 
 ## 1. Cómo funciona
 

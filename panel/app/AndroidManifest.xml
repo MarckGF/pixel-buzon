@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pixel.panel" android:versionCode="2" android:versionName="1.1">
+    <uses-sdk android:minSdkVersion="27" android:targetSdkVersion="29" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="Panel" android:icon="@drawable/icono" android:allowBackup="false" android:usesCleartextTraffic="true">
+        <activity android:name=".Panel" android:exported="true" android:launchMode="singleTask" android:screenOrientation="fullSensor"
+            android:showWhenLocked="true" android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
