@@ -111,6 +111,6 @@ Probado con un Pixel XL, Windows 11, un procesador Intel y una gráfica NVIDIA.
 |---|---|
 | Uso diario, encender y apagar la PC, reiniciar el teléfono | Sí |
 | Cierre por calor | Sí, con temperaturas simuladas |
-| `8-panel-opcional.ps1` | Ejecutado sobre un equipo **ya instalado**: compila, revisa y vuelve a abrir el panel. **Sin probar desde cero:** crear la regla del firewall y la tarea, e instalar la app |
+| `8-panel-opcional.ps1` | Instalado desde cero en otra PC y otro Pixel XL: compila, crea la regla del firewall y la tarea, e instala la app |
 | PC con una sola gráfica, o con AMD | **Sin probar.** Puede faltar alguna cifra |
 | Suspender la PC, teléfono en vertical, Pixel pequeño (`sailfish`) | **Sin probar** |

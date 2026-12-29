@@ -38,7 +38,7 @@ done
 '@
   $l = @(Root $ver | Where-Object { $_ -match '^DISCO\|' })
   if ($l.Count -eq 0) { Alto 'No veo ningun disco USB. Revisa que el hub tenga corriente y que el disco este en un puerto de datos.' }
-  if ($l.Count -gt 1) { $l; Alto 'Hay mas de un disco o particion USB. Deja un solo disco, con una sola particion.' }
+  if ($l.Count -gt 1) { $l; Alto 'Hay mas de un disco o particion USB. Deja un solo disco, con una sola particion. Los discos preparados en Windows suelen traer otra oculta: mira "Una sola particion" en DOCK.md.' }
   $x = $l[0].Trim().Split('|'); $n = $x[1]; $gb = [math]::Round([double]$x[2] * 512 / 1e9)
   if ($n -notmatch '^sd[a-z]+\d*$') { Alto "Nombre inesperado: $n" }
   Bien "$n, $gb GB, $($x[3].Trim())"

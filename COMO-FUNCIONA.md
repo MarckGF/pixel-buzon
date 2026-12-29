@@ -55,7 +55,8 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. `ESTADO.txt` lo
 
 | Decisión | Motivo |
 |---|---|
-| Magisk 30.6, no más nuevo | Con 31.1 la imagen medía 34,391,338 bytes y la partición 33,554,432 (Magisk issue 9808). |
+| Magisk 30.6, no más nuevo | Con 31.1 la imagen medía 34,391,338 bytes y la partición 33,554,432 (Magisk issue 9808). Otro Pixel XL llegó con 31.1 funcionando; no sabemos cómo se instaló. |
+| `smb3 directory leases = no` y `veto oplock files = /ESTADO.txt/` | `mover.sh` cambia los archivos por fuera de Samba, así que Windows no se enteraba: seguía mostrando la lista y el `ESTADO.txt` de antes, incluso `todo respaldado` con un lote pendiente. Con `oplocks = no` también se arregla, pero le quita la caché a todos los archivos. |
 | `LEGACYSAR=true` | Sin eso el kernel no carga el ramdisk y no hay root. |
 | Grabar sin probar en RAM | `fastboot boot` falla con `dtb not found`, incluso con la imagen original. |
 | Samba en Termux | SMB moderno con clave, desde un repositorio conocido. |
@@ -78,6 +79,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. `ESTADO.txt` lo
 - Repetir `MEDIA_SCANNER_SCAN_FILE` sobre un archivo que no cambió no despierta a Google Fotos: no se genera ningún aviso.
 - Escribir en MediaStore a veces hace que Google Fotos repita su trabajo `UriTriggeredBackupJob` unas 5 veces por segundo. Siempre se detuvo solo, en 70 s como máximo. Por eso es la segunda opción.
 - Al borrar por `/data/media`, el espacio puede no aparecer libre hasta reiniciar o vaciar la caché (`echo 2 > /proc/sys/vm/drop_caches`).
+- El RTL8153 (`0bda:8153`) arranca en modo CDC, pero `cdc_ether` lo rechaza para cedérselo a `r8152`, que en este kernel es de 2014 y no conoce las revisiones nuevas. `pixel-red.sh` se lo asigna con `new_id`; los dos últimos valores (`0 0`) copian los ajustes genéricos del controlador.
 - Al reconectar el cable, el kernel vuelve a poner `charging_enabled` en 1: hay que repetirlo.
 - Para ver si Android frena la subida: `dumpsys jobscheduler`, buscar `WITHIN_QUOTA` en los trabajos de Google Fotos.
 - `acc -t` se queda esperando si la batería está "Full".

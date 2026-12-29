@@ -153,7 +153,7 @@ Si dice `Permission denied`, no salió la ventana o se cerró: en la app **Magis
 powershell -ExecutionPolicy Bypass -File .\replicar\5-instalar-buzon.ps1
 ```
 
-Tarda entre 5 y 15 minutos y **reinicia el teléfono una o dos veces**. No lo toques, salvo si **Play Protect** pregunta por Termux: elige **Instalar de todas formas**.
+Tarda entre 5 y 15 minutos y **reinicia el teléfono una o dos veces**. No lo toques, salvo si **Play Protect** pregunta por Termux: toca **Más detalles → Instalar de todas formas**. Quédate cerca: si nadie contesta en unos 90 segundos, se cancela y hay que repetir el paso.
 
 ✅ **Correcto si dice:** `[OK] carpeta disponible: \\192.168.x.x\buzon`
 
@@ -186,7 +186,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 
 **Últimos dos detalles:**
 
-- **Reserva la IP del teléfono en tu router** ("reserva DHCP" o "IP fija"). Si no, un día cambiará y la carpeta dejará de aparecer. Si cambia, repite la sección 8.
+- **Reserva la IP del teléfono en tu router** ("reserva DHCP" o "IP fija"). Si no, un día cambiará y la carpeta dejará de aparecer. Si cambia, repite la sección 8: la clave se conserva.
 - **Prueba el corte de luz:** apaga el teléfono, desconecta el cable y conéctalo a un cargador. Debería encender solo, y la carpeta volver en alrededor de un minuto.
 
 ---
@@ -204,7 +204,7 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 
 **Límites:** 10 GB por video y 200 MB por foto (los pone Google). Lo que pase de ahí se queda en el teléfono **sin respaldo**; `ESTADO.txt` te avisa.
 
-**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado` y no haya ninguna línea `ATENCION`: una `copia incompleta` se queda en el buzón y no cuenta como respaldada. También dice qué archivos no se respaldan por su tipo. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Si dice `Google Fotos esta revisando`, espera: es normal tras un reinicio con disco externo, y con 121 archivos tardó unos 15 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
+**Cómo vigilarlo:** abre `ESTADO.txt` en la carpeta de red. Muestra batería, temperatura, espacio, últimos movimientos y **cuántos archivos ya están en la nube**. No borres originales hasta que diga `todo respaldado`, **la hora de arriba sea posterior a tu copia** y no haya ninguna línea `ATENCION`: una `copia incompleta` se queda en el buzón y no cuenta como respaldada. También dice qué archivos no se respaldan por su tipo. Si dice `sin detectar`, Google Fotos todavía no vio esos archivos: el buzón se lo recuerda solo, hasta 6 veces en unos 30 minutos. Si dice `Google Fotos esta revisando`, espera: es normal tras un reinicio con disco externo, y con 121 archivos tardó unos 15 minutos. Se actualiza cada 5 minutos, más o menos. Si la hora no avanza en 10 minutos, algo se paró.
 
 ### Borrado automático
 
@@ -243,6 +243,8 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | Un archivo no sale del buzón | El lote sale completo cuando pasa 1 minuto sin que llegue nada más, o a los 10 minutos si no para de llegar. Después, mira `ESTADO.txt`. Si dice `copia incompleta` o `INCOMPLETO`, la copia se cortó: bórralo y cópialo otra vez. Si dice `No se respaldan`, es un tipo de archivo que el buzón no admite. Los `.SRT` y `.LRF` del dron se quedan ahí a propósito. |
 | Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si dice `sin detectar` y no se corrige en media hora, copia otra foto o abre Google Fotos. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
+| Windows muestra archivos que ya salieron de la carpeta, o `ESTADO.txt` con una hora vieja | Windows guardaba una copia y no se enteraba de los cambios. Está corregido desde el 28 de diciembre de 2026: si instalaste antes, descarga otra vez el repositorio, copia a la carpeta nueva tu archivo `credenciales-….txt` (si no, se crea otra clave) y las carpetas `herramientas` y `descargas`, y repite la sección 8. Con la corrección, la lista puede tardar unos 10 segundos. |
+| "Subida en segundo plano" sale en `[MAL]` | Es normal justo después de activar la copia de seguridad. Espera 5 minutos y repite la sección 10; si sigue igual, repite la sección 8. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
 ### La carpeta dice que no tienes permiso
@@ -365,8 +367,11 @@ dumpsys deviceidle whitelist +com.google.android.apps.photos
 | Panel con los recursos de la PC | Ver [PANEL.md](PANEL.md). |
 | Avisos por Telegram | Ver [AVISOS.md](AVISOS.md). |
 | Borrado automático | Probado en el Pixel XL con archivos de prueba: borró solo los que estaban en la nube, y una imagen borrada así siguió en Google Fotos. **Aún no se ha visto** actuar por falta real de espacio. |
-| Desbloquear y grabar | Los mismos comandos funcionaron en el montaje original, pero **estos scripts** no se han usado para borrar ni grabar. |
-| Instalar desde cero ACC, Termux y Samba con el script | **Sin probar.** Son los pasos del montaje original, automatizados. |
+| Grabar el arranque con `4-root.ps1` | Hecho en un segundo Pixel XL, que ya venía desbloqueado y con otro Magisk. |
+| Desbloquear con `3-desbloquear.ps1` | **Sin probar.** Los mismos comandos funcionaron en el montaje original. |
+| Instalar desde cero ACC, Termux y Samba con el script | Hecho en ese segundo Pixel XL, recién restablecido. Termux falló la primera vez porque el aviso de Play Protect quedó detrás de la pantalla de bloqueo. Ya está corregido, pero **la corrección no se ha probado** en otra instalación nueva. |
+| Cambio de IP | Al repetir el paso 5 con otra IP se conserva la clave. |
+| Windows con datos viejos | Reproducido y corregido: antes, un minuto después seguía mostrando lo anterior; ahora `ESTADO.txt` cambia al instante y la lista en unos 10 segundos. La velocidad no cambió. |
 | Pixel (2016) pequeño, `sailfish` | **Sin probar.** |
 
 Si algo falla en un teléfono nuevo, lo más probable es que sea en las filas sin probar. Los scripts se detienen antes de grabar si algo no cuadra.

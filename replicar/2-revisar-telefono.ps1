@@ -19,7 +19,8 @@ $resto = @(); $mv = "$(& $adb shell 'magisk -V 2>/dev/null')".Trim()
 if ($mv -match '^\d+$' -and $mv -ne "$MagiskCodigo") { $resto += "Magisk $mv (esta guia usa $MagiskCodigo)" }
 if ($mv -ne "$MagiskCodigo" -and (& $adb shell pm list packages com.topjohnwu.magisk)) { $resto += 'la app Magisk de antes' }
 if ($mv -ne "$MagiskCodigo" -and (& $adb shell pm list packages com.termux)) { $resto += 'Termux de antes' }
-if ($resto) { Aviso "Encontrado: $($resto -join ', '). Empieza de cero: mira 'Si ya lo intentaste con otra guia' en la seccion 3." } else { Bien 'nada que estorbe' }
+if ($resto.Count -eq 1 -and $resto[0] -like 'Magisk *') { Aviso "El arranque conserva $($resto[0]), sin mas restos. Si ya restableciste el telefono, sigue: el paso 4 lo reemplaza. Si no, mira 'Si ya lo intentaste con otra guia' en la seccion 3." }
+elseif ($resto) { Aviso "Encontrado: $($resto -join ', '). Empieza de cero: mira 'Si ya lo intentaste con otra guia' en la seccion 3." } else { Bien 'nada que estorbe' }
 Paso 'Bateria'
 $b = [int]("$(& $adb shell dumpsys battery | Select-String '^\s*level')" -replace '\D')
 if ($b -ge 50) { Bien "$b %" } else { Alto "$b %. Cargala al menos al 50 % antes de seguir." }

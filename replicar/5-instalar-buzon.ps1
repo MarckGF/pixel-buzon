@@ -23,8 +23,12 @@ if ("$(Root '[ -d /data/adb/vr25/acc-data ] && echo si')".Trim() -ne 'si') {
 Bien 'instalado'
 
 Paso 'Termux'
-if (-not (& $adb shell pm list packages com.termux)) { & $adb install "$Desc\termux\com.termux_1002.apk" }
-if (-not (& $adb shell pm list packages com.termux)) { Alto 'Termux no se instalo. Mira el telefono: si Play Protect pregunta, elige "Instalar de todas formas", y repite.' }
+if (-not (& $adb shell pm list packages com.termux)) {
+  Despertar
+  Aviso 'Mira el telefono: si Play Protect pregunta, toca "Mas detalles" y "Instalar de todas formas". Hay unos 90 segundos; despues se cancela solo.'
+  & $adb install "$Desc\termux\com.termux_1002.apk"
+}
+if (-not (& $adb shell pm list packages com.termux)) { Alto 'Termux no se instalo. Mira el telefono: si Play Protect pregunta, elige "Instalar de todas formas". Repite este paso cuando puedas mirar la pantalla.' }
 if ("$(& $adb shell 'dumpsys package com.termux 2>/dev/null | grep targetSdk')" -match 'targetSdk=(\d+)' -and [int]$Matches[1] -gt 28) { Alto 'Este Termux no es el de F-Droid y Android no le deja ejecutar programas. Desinstalalo en el telefono y repite.' }
 if ("$(Root '[ -x /data/data/com.termux/files/usr/bin/apt-get ] && echo si')".Trim() -ne 'si') {
   Write-Host '   Abriendo Termux por primera vez (necesita Internet)...'
@@ -38,10 +42,16 @@ Paso 'Clave de la carpeta'
 $cred = Credencial $ip
 if ($cred) { Bien "se conserva la de $(Split-Path $cred -Leaf)" }
 else {
-  $abc = 'abcdefghijkmnpqrstuvwxyz23456789'; $b = New-Object byte[] 12; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+  $antes = CredencialAnterior
+  if ($antes) { $nueva = LeerClave $antes }
+  else {
+    $abc = 'abcdefghijkmnpqrstuvwxyz23456789'; $b = New-Object byte[] 12; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+    $nueva = -join ($b | ForEach-Object { $abc[$_ % 32] })
+  }
   $cred = "$Raiz\credenciales-buzon-$ip.txt"
-  "Carpeta: \\$ip\buzon`r`nUsuario: pixel`r`nClave:   $(-join ($b | ForEach-Object { $abc[$_ % 32] }))" | Set-Content -Encoding utf8 $cred
-  Bien "nueva, guardada en $(Split-Path $cred -Leaf)"
+  "Carpeta: \\$ip\buzon`r`nUsuario: pixel`r`nClave:   $nueva" | Set-Content -Encoding utf8 $cred
+  $nueva = $null
+  if ($antes) { Bien "cambio la IP; se conserva la clave de $(Split-Path $antes -Leaf), anotada en $(Split-Path $cred -Leaf)" } else { Bien "nueva, guardada en $(Split-Path $cred -Leaf)" }
 }
 $clave = LeerClave $cred
 

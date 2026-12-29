@@ -13,6 +13,9 @@ YO=/data/adb/post-fs-data.d/pixel-red.sh
 
 if [ "$1" != bucle ]; then
   echo 0 > $B/drivers_autoprobe
+  # Realtek RTL8153 (0bda:8153): cdc_ether lo rechaza para cederlo a r8152, que en este kernel es de 2014 y no conoce
+  # las revisiones nuevas ("Unknown version"). Se le permite usarlo en su modo CDC estandar, con los ajustes genericos (0 0).
+  echo "0bda 8153 2 0 0" > $B/drivers/cdc_ether/new_id
   mv -f $LOG $LOG.1 2>/dev/null
   $BB setsid $BB sh -c "while true; do $BB sh $YO bucle; sleep 2; done" </dev/null >/dev/null 2>&1 &
   exit 0

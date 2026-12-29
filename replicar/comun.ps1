@@ -52,6 +52,8 @@ function Subir($origen, $destino) {   # copia un texto quitando los finales de l
   & $adb push $f $destino 2>$null | Out-Null; Remove-Item $f
 }
 function IpTelefono { foreach ($i in 'eth0','wlan0') { if ("$(& $adb shell "ip -4 addr show $i 2>/dev/null")" -match 'inet (\d+\.\d+\.\d+\.\d+)') { return $Matches[1] } } }   # con cable, Android apaga el Wi-Fi
+# Tras un reinicio queda la pantalla de bloqueo, aunque no haya PIN, y los avisos de Play Protect se abren detras: nadie los ve.
+function Despertar { & $adb shell 'input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard' | Out-Null }
 function Puerto($ip, $p = 445) {
   $c = New-Object Net.Sockets.TcpClient
   try { return ($c.ConnectAsync($ip, $p).Wait(2000) -and $c.Connected) } catch { return $false } finally { $c.Close() }
@@ -72,4 +74,6 @@ function ProbarCarpeta($ip, $clave) {
     return ''
   } finally { if ($mia) { Remove-SmbMapping -RemotePath $r -Force -ErrorAction SilentlyContinue | Out-Null } }
 }
+# Al cambiar la IP (por ejemplo, con el cable de red del dock) no hay archivo para la nueva: vale la clave del mas reciente.
+function CredencialAnterior { Get-ChildItem $Raiz -Filter 'credenciales-*.txt' | Where-Object { (Get-Content $_.FullName -Raw) -match '(?m)^Clave:\s*\S' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
 function LeerClave($cred) { ((Get-Content $cred | Where-Object { $_ -like 'Clave:*' }) -replace '^Clave:\s*').Trim() }

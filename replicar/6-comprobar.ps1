@@ -10,8 +10,9 @@ foreach ($l in (Root 'sh /data/local/tmp/comprobar.sh; rm /data/local/tmp/compro
 }
 $ip = IpTelefono
 if ($ip -and (Puerto $ip)) { Bien "Red: \\$ip\buzon responde desde esta PC"
-  $cred = Credencial $ip
+  $cred = Credencial $ip; $otra = -not $cred; if ($otra) { $cred = CredencialAnterior }
   if (-not $cred) { Aviso "Permisos: no encuentro el archivo credenciales de $ip; no puedo probar a escribir" }
+  elseif ($otra -and (ProbarCarpeta $ip (LeerClave $cred))) { Aviso "Permisos: no hay archivo credenciales para $ip y la clave de $(Split-Path $cred -Leaf) no sirve; no puedo probar a escribir" }
   elseif ($mot = ProbarCarpeta $ip (LeerClave $cred)) { $mal++; Write-Host "   [MAL] Permisos: la carpeta $mot" -ForegroundColor Red }
   else { Bien 'Permisos: se puede entrar, escribir, leer y borrar' }
 } else { $mal++; Write-Host "   [MAL] Red: la carpeta no responde en '$ip'" -ForegroundColor Red }

@@ -83,7 +83,8 @@ $quiero = if ((Get-Content "$Raiz\panel\app\AndroidManifest.xml" -Raw) -match 'v
 function VersionApp { if ("$(& $adb shell dumpsys package pixel.panel)" -match 'versionCode=(\d+)') { $Matches[1] } }
 if ((VersionApp) -eq $quiero) { Bien 'ya estaba instalada' }
 else {
-  Write-Host '   Si Play Protect pregunta en el telefono, elige "Instalar de todas formas".'
+  Despertar
+  Write-Host '   Si Play Protect pregunta en el telefono, elige "Instalar de todas formas". Hay unos 90 segundos.'
   $r = & $adb install -r "$Raiz\panel\app\panel.apk" 2>&1 | ForEach-Object { "$_" }
   if ((VersionApp) -ne $quiero) { Alto "No se instalo la app. $r" }
   Bien 'instalada'
@@ -115,6 +116,7 @@ if ($cambio -or "$(Root 'pgrep -f pixel-panel/vigilar.sh')" -notmatch '\d') {
 }
 $t = Get-Date; $ab = $false
 while (-not $ab -and ((Get-Date) - $t).TotalSeconds -lt 60) { $ab = "$(Root 'pidof pixel.panel')" -match '\d'; if (-not $ab) { Start-Sleep 3 } }
+if ("$(& $adb get-state 2>$null)" -ne 'device') { Alto 'Se perdio la conexion con el telefono antes de la ultima comprobacion. El panel ya esta instalado; conectalo y repite para confirmarlo.' }
 if ("$(Root 'pgrep -f pixel-panel/vigilar.sh')" -notmatch '\d') { Alto 'El vigilante no esta corriendo. Reinicia el telefono y repite.' }
 if ($ab) { Bien 'panel abierto en el telefono' } else { Aviso 'El vigilante corre, pero el panel no se abrio. Con la bateria a mas de 40 grados puede esperar a que baje. Registro: /data/adb/pixel-panel/panel.log' }
 Write-Host "`nPanel listo. Reserva en tu router la IP de la PC ($ipPc) y la del telefono ($ipTel); si cambian, repite este paso." -ForegroundColor Green
