@@ -244,7 +244,7 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si dice `sin detectar` y no se corrige en media hora, copia otra foto o abre Google Fotos. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | Windows muestra archivos que ya salieron de la carpeta, o `ESTADO.txt` con una hora vieja | Windows guardaba una copia y no se enteraba de los cambios. Está corregido desde el 28 de diciembre de 2026: si instalaste antes, descarga otra vez el repositorio, copia a la carpeta nueva tu archivo `credenciales-….txt` (si no, se crea otra clave) y las carpetas `herramientas` y `descargas`, y repite la sección 8. Con la corrección, la lista puede tardar unos 10 segundos. |
-| "Subida en segundo plano" sale en `[MAL]` | Es normal justo después de activar la copia de seguridad. Espera 5 minutos y repite la sección 10; si sigue igual, repite la sección 8. |
+| "Subida en segundo plano" sale en `[MAL]` | Es normal justo después de activar la copia de seguridad o de reiniciar. Espera 10 minutos y repite la sección 10; si sigue igual, repite la sección 8. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
 ### La carpeta dice que no tienes permiso

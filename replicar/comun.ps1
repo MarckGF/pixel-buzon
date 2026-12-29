@@ -6,6 +6,8 @@ $fb   = "$Raiz\herramientas\platform-tools\fastboot.exe"
 $Desc = "$Raiz\descargas"
 $Tmp  = Join-Path $env:TEMP 'pixel-replicar'; New-Item -ItemType Directory -Force $Tmp | Out-Null
 $MagiskCodigo = 30600
+# Con Windows en modo UTF-8, PowerShell 5.1 antepone una marca (BOM) a lo que manda por la tuberia y estropea la primera linea.
+if ([Console]::InputEncoding.CodePage -eq 65001) { try { [Console]::InputEncoding = New-Object Text.UTF8Encoding($false) } catch {} }
 
 function Paso($t)  { Write-Host "`n>> $t" -ForegroundColor Cyan }
 function Bien($t)  { Write-Host "   [OK] $t" -ForegroundColor Green }

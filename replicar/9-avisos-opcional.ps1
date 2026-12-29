@@ -9,7 +9,8 @@ param([switch]$CambiarClave, [string]$Servidor, [string]$Nombre, [int]$Puerto)
 $D = '/data/adb/pixel-buzon'
 
 # La clave viaja por la tuberia hacia busybox, cuyo printf es interno: no aparece en pantalla ni en la lista de procesos.
-function RootBB([string]$s) { ($s.Replace("`r", "") + "`n#") | & $adb shell "su -c '/data/adb/magisk/busybox sh'" }
+# La primera linea va vacia: si algo se antepone a lo enviado, no se pierde ninguna orden.
+function RootBB([string]$s) { ("`n" + $s.Replace("`r", "") + "`n#") | & $adb shell "su -c '/data/adb/magisk/busybox sh'" }
 
 Telefono
 Paso 'Requisitos'
@@ -51,7 +52,7 @@ else {
   Paso 'Prueba desde el telefono'
   $orden = @'
 umask 077; F=/data/adb/pixel-buzon/telegram.conf
-printf 'TOKEN=%s\nCHAT=%s\n' '@CLAVE@' '@CHAT@' > $F.nuevo
+printf 'TOKEN=%s\nCHAT=%s\n' '@CLAVE@' '@CHAT@' > $F.nuevo; chmod 600 $F.nuevo
 r=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' '@CLAVE@' | /system/bin/curl -s -m 30 -K - -d "chat_id=@CHAT@" --data-urlencode "text=El Pixel ya puede avisarte por aqui.")
 case "$r" in *'"ok":true'*) mv -f $F.nuevo $F && sync && echo GUARDADA ;; *) rm -f $F.nuevo; echo RECHAZADA ;; esac
 '@

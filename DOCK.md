@@ -54,6 +54,7 @@ Google Fotos no lee unidades extraíbles. `disco.sh` monta el disco y pone sus c
 
 - Espera a que `ESTADO.txt` diga `todo respaldado`. Las fotos que ya están en el teléfono quedan **tapadas** por el disco: no se borran, pero no se ven y siguen ocupando espacio. Si quieres recuperarlo, usa antes **Libera espacio en este dispositivo** en Google Fotos.
 - El disco debe tener **una sola partición**. Mira *Una sola partición*, abajo.
+- **Usa un cargador que alcance** para el teléfono, el disco y la red a la vez: PD de 45 W o más, mejor de un solo puerto. Calculamos unos 25 W de consumo, más lo que el dock aparte para sí. Si el dock se conecta y desconecta sin parar, desconecta todo, vuelve a conectarlo y prueba un cargador más potente: a un segundo Pixel XL le pasó más de 50 veces en 4 minutos y se estabilizó al hacer las dos cosas.
 - **Vigila el calor el primer día.** Con carga rápida, el disco y muchas copias a la vez, un teléfono llegó a 46 °C y bajó solo a unos 40 °C en menos de 20 minutos. Déjalo ventilado.
 - Si Android ofrece configurar o formatear la unidad, **no lo aceptes**.
 
@@ -117,7 +118,8 @@ No dejes `adb` abierto a toda la red de forma permanente: una PC autorizada tien
 | Red con `cdc_ether` (Realtek RTL8153) | 400 MB de ida y vuelta, idénticos, en un segundo Pixel XL |
 | Disco | 5 GB escritos y leídos sin caché, idénticos |
 | Google Fotos sube desde el disco | 26 archivos, el mayor de 728 MB, con tamaño original y sin gastar cuota |
-| Vuelve solo tras reiniciar | Sí, en unos 52 segundos con hub y disco |
+| Vuelve solo tras reiniciar | Sí, en unos 52 segundos con hub y disco. En un segundo Pixel XL, unos 45 |
+| Lote grande con disco y cable | 47 archivos (2.21 GB) en un segundo Pixel XL: completos en la nube unos 12 minutos después |
 | Enciende solo al volver la corriente | Sí: apagado, sin cargador en el hub y conectado otra vez, encendió sin tocar botones |
 | Desconexión del disco | Desconectado a mano mientras se escribía: falló solo el archivo en curso, los demás quedaron idénticos y volvió solo al conectarlo. Lo que llega mientras falta espera en la memoria interna y pasa al disco. La copia en curso se corta al irse y al volver el disco: hay que repetirla |
 | `7-dock-opcional.ps1` y la instalación por `adb tcpip` | Sí, de principio a fin y con formateo de un disco real, en un segundo Pixel XL. Ahí la partición oculta se quitó desde el teléfono; las líneas de `diskpart` están **sin probar** |

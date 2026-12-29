@@ -47,7 +47,7 @@ else mal "Google Fotos" "la copia de seguridad no esta activada"; fi
 
 if ! dumpsys deviceidle whitelist | grep -q com.google.android.apps.photos; then mal "Subida en segundo plano" "Android puede detenerla (repite el paso 5)"
 elif dumpsys jobscheduler 2>/dev/null | tr -d '\n' | grep -q ' allowed_time_per_period_ms=86400000.*max_job_count_active=1000000'; then ok "Subida en segundo plano" "sin limite de Android"
-else mal "Subida en segundo plano" "Google cambio el ajuste, pasa al activar la copia; el buzon lo repone solo: espera 5 minutos y repite esta revision. Si sigue igual, repite el paso 5"; fi
+else mal "Subida en segundo plano" "Google cambio el ajuste, pasa al activar la copia o tras reiniciar; el buzon lo repone solo: espera 10 minutos y repite esta revision. Si sigue igual, repite el paso 5"; fi
 if [ -s $D/disco.uuid ]; then   # solo con disco externo
   if [ -e $D/sin-disco ]; then avi "Disco externo" "retirado a mano (borra sin-disco para volver a usarlo)"
   elif [ -e /dev/pixel-disco.ok ] && grep -q ' /mnt/pixel-disco ext4 rw,' /proc/mounts; then ok "Disco externo" "$(df -h /mnt/pixel-disco | tail -1 | awk '{print $4 " libres de " $2}')"
