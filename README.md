@@ -184,6 +184,13 @@ powershell -ExecutionPolicy Bypass -File .\replicar\6-comprobar.ps1
 3. Espera unos 2 minutos: desaparecen de la carpeta los dos juntos. Eso significa que pasaron a la cámara.
 4. Cuando hayan subido, ábrelos en [photos.google.com](https://photos.google.com), presiona la **ⓘ** y comprueba dos cosas: que la resolución sea la original y que **no ocupen espacio**.
 
+**Desde un iPhone o iPad**, con la app Archivos y en la misma red:
+
+1. **Explorar → ⋯ → Conectarse al servidor** → `smb://192.168.x.x` (tu dirección), como **usuario registrado**: `pixel` y la misma clave.
+2. En Fotos, elige las que quieras → **Compartir → Guardar en Archivos** → `buzon`. No cierres la app hasta que termine.
+
+No es automático: hay que elegir las fotos cada vez. Antes de borrar algo del iPhone, revisa `ESTADO.txt`.
+
 **Últimos dos detalles:**
 
 - **Reserva la IP del teléfono en tu router** ("reserva DHCP" o "IP fija"). Si no, un día cambiará y la carpeta dejará de aparecer. Si cambia, repite la sección 8: la clave se conserva.
@@ -244,6 +251,7 @@ Para que el teléfono no se llene, el buzón revisa cada hora el espacio. Con **
 | Sale del buzón pero no sube | Mira en `ESTADO.txt` cuántos faltan: los videos grandes tardan. Si dice `sin detectar` y no se corrige en media hora, copia otra foto o abre Google Fotos. Si el número no avanza en una hora, ejecuta la sección 10, abre Google Fotos, mira si pide algo y revisa la sección 9. |
 | "Borrado automatico" sale en `[MAL]` | Repite la sección 8. Si dice `la consulta fallo`, Google Fotos cambió su formato: no se borra nada, pero vigila el espacio y libéralo a mano. |
 | Windows muestra archivos que ya salieron de la carpeta, o `ESTADO.txt` con una hora vieja | Windows guardaba una copia y no se enteraba de los cambios. Está corregido desde el 28 de diciembre de 2026: si instalaste antes, descarga otra vez el repositorio, copia a la carpeta nueva tu archivo `credenciales-….txt` (si no, se crea otra clave) y las carpetas `herramientas` y `descargas`, y repite la sección 8. Con la corrección, la lista puede tardar unos 10 segundos. |
+| El iPhone o iPad dice "Solo lectura" en la carpeta | Está corregido desde el 28 de diciembre de 2026. Si instalaste antes, actualiza como en la fila anterior. Después, en Archivos, desconecta el servidor, reinicia el iPhone y vuelve a conectarte. |
 | "Subida en segundo plano" sale en `[MAL]` | Es normal justo después de activar la copia de seguridad o de reiniciar. Espera 10 minutos y repite la sección 10; si sigue igual, repite la sección 8. |
 | La batería no baja de 73 % en un día | Ejecuta la sección 10 y mira las líneas de ACC. |
 
@@ -372,6 +380,7 @@ dumpsys deviceidle whitelist +com.google.android.apps.photos
 | Instalar desde cero ACC, Termux y Samba con el script | Hecho en ese segundo Pixel XL, recién restablecido. Termux falló la primera vez porque el aviso de Play Protect quedó detrás de la pantalla de bloqueo. Ya está corregido, pero **la corrección no se ha probado** en otra instalación nueva. |
 | Cambio de IP | Al repetir el paso 5 con otra IP se conserva la clave. |
 | Windows con datos viejos | Reproducido y corregido: antes, un minuto después seguía mostrando lo anterior; ahora `ESTADO.txt` cambia al instante y la lista en unos 10 segundos. La velocidad no cambió. |
+| iPhone y iPad con la app Archivos | Con la corrección, un iPad dejó de mostrar "Solo lectura". Desde la PC se probó, con las mismas consultas que hace un equipo de Apple: crear, guardar, renombrar y leer. **Sin comprobar todavía:** una foto enviada desde un iPhone o iPad hasta la nube. |
 | Pixel (2016) pequeño, `sailfish` | **Sin probar.** |
 
 Si algo falla en un teléfono nuevo, lo más probable es que sea en las filas sin probar. Los scripts se detienen antes de grabar si algo no cuadra.

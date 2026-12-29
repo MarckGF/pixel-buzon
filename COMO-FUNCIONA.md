@@ -57,6 +57,7 @@ Lo que no pasa se queda en `Buzon` y se anota como `INCOMPLETO`. `ESTADO.txt` lo
 |---|---|
 | Magisk 30.6, no más nuevo | Con 31.1 la imagen medía 34,391,338 bytes y la partición 33,554,432 (Magisk issue 9808). Otro Pixel XL llegó con 31.1 funcionando; no sabemos cómo se instaló. |
 | `smb3 directory leases = no` y `veto oplock files = /ESTADO.txt/` | `mover.sh` cambia los archivos por fuera de Samba, así que Windows no se enteraba: seguía mostrando la lista y el `ESTADO.txt` de antes, incluso `todo respaldado` con un lote pendiente. Con `oplocks = no` también se arregla, pero le quita la caché a todos los archivos. |
+| `vfs objects = streams_xattr xattr_tdb` | Sin "flujos con nombre" (datos extra por archivo), la app Archivos de iPhone y iPad mostraba la carpeta como "Solo lectura", aunque los permisos estaban bien. `sdcardfs` no admite atributos extendidos, así que se guardan aparte, en `xattr.tdb`. No agregar `fruit`: con `xattr_tdb` falla al guardar `AFP_AfpInfo` y `AFP_Resource`. |
 | `LEGACYSAR=true` | Sin eso el kernel no carga el ramdisk y no hay root. |
 | Grabar sin probar en RAM | `fastboot boot` falla con `dtb not found`, incluso con la imagen original. |
 | Samba en Termux | SMB moderno con clave, desde un repositorio conocido. |
