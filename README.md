@@ -380,7 +380,7 @@ dumpsys deviceidle whitelist +com.google.android.apps.photos
 | Instalar desde cero ACC, Termux y Samba con el script | Hecho en ese segundo Pixel XL, recién restablecido. Termux falló la primera vez porque el aviso de Play Protect quedó detrás de la pantalla de bloqueo. Ya está corregido, pero **la corrección no se ha probado** en otra instalación nueva. |
 | Cambio de IP | Al repetir el paso 5 con otra IP se conserva la clave. |
 | Windows con datos viejos | Reproducido y corregido: antes, un minuto después seguía mostrando lo anterior; ahora `ESTADO.txt` cambia al instante y la lista en unos 10 segundos. La velocidad no cambió. |
-| iPhone y iPad con la app Archivos | Con la corrección, un iPad dejó de mostrar "Solo lectura". Desde la PC se probó, con las mismas consultas que hace un equipo de Apple: crear, guardar, renombrar y leer. **Sin comprobar todavía:** una foto enviada desde un iPhone o iPad hasta la nube. |
+| iPhone y iPad con la app Archivos | Con la corrección, un iPad dejó de mostrar "Solo lectura". Desde la PC se probó, con las mismas consultas que hace un equipo de Apple: crear, guardar, renombrar y leer. Una foto enviada desde un iPad llegó completa a Google Fotos, con cuota 0. **Sin comprobar todavía:** un video, y el mismo camino desde un iPhone. |
 | Pixel (2016) pequeño, `sailfish` | **Sin probar.** |
 
 Si algo falla en un teléfono nuevo, lo más probable es que sea en las filas sin probar. Los scripts se detienen antes de grabar si algo no cuadra.
